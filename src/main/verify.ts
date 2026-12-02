@@ -45,7 +45,13 @@ export async function matches(path: string, expected: string): Promise<boolean> 
  * figee : la signature tient lieu d'empreinte.
  */
 export function signedByMicrosoft(path: string): Promise<boolean> {
-  const script = `$s = Get-AuthenticodeSignature -LiteralPath '${path.replace(/'/g, "''")}'; if ($s.Status -eq 'Valid' -and $s.SignerCertificate.Subject -match 'O=Microsoft Corporation') { 'oui' } else { 'non' }`
+  return signedBy(path, "Microsoft Corporation")
+}
+
+/** Le programme porte-t-il une signature valide de cet editeur (champ « O= » du certificat) ? */
+export function signedBy(path: string, organisation: string): Promise<boolean> {
+  const wanted = organisation.replace(/[^\w .,-]/g, "")
+  const script = `$s = Get-AuthenticodeSignature -LiteralPath '${path.replace(/'/g, "''")}'; if ($s.Status -eq 'Valid' -and $s.SignerCertificate.Subject -like '*O=${wanted}*') { 'oui' } else { 'non' }`
   return new Promise((resolve) => {
     execFile(
       "powershell.exe",

@@ -17,7 +17,9 @@ export default defineConfig({
           // L'interface principale (HUD React) et la page de premiere
           // installation (autonome, sans React), toutes deux dans out/renderer.
           index: resolve(__dirname, "src/renderer/index.html"),
-          setup: resolve(__dirname, "src/renderer/setup.html")
+          setup: resolve(__dirname, "src/renderer/setup.html"),
+          // Fenetre d'accompagnement de l'acces a distance (autonome elle aussi).
+          access: resolve(__dirname, "src/renderer/access.html")
         }
       }
     }

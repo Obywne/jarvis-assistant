@@ -3,6 +3,12 @@ import type { JarvisEvent } from "../shared/types"
 
 const api = {
   send: (text: string) => ipcRenderer.invoke("jarvis:send", text),
+  // Fenetre d'acces a distance.
+  accessState: () => ipcRenderer.invoke("jarvis:access:state"),
+  accessLan: () => ipcRenderer.invoke("jarvis:access:lan"),
+  accessInstall: () => ipcRenderer.invoke("jarvis:access:install"),
+  accessLogin: () => ipcRenderer.invoke("jarvis:access:login"),
+  accessOpen: (url: string) => ipcRenderer.invoke("jarvis:access:open", url),
   // Assistant de premier demarrage.
   setupInit: () => ipcRenderer.invoke("jarvis:setup:init"),
   setupVoiceTest: (voice: unknown) => ipcRenderer.invoke("jarvis:setup:voiceTest", voice),

@@ -803,6 +803,12 @@ export class UiBridge {
       case "acces":
       case "accès":
       case "mobile": {
+        // Sur un PC : une fenetre guide l'utilisateur (maison, puis Tailscale pas a pas, avec codes QR).
+        if (process.platform === "win32") {
+          const { openAccessWindow } = await import("./access")
+          openAccessWindow()
+          return done(200, "Fenetre « Acces a distance » ouverte a l'ecran : elle guide monsieur pas a pas (a la maison, puis partout avec Tailscale) et affiche les codes a scanner avec le telephone. Dis-lui simplement de suivre la fenetre.")
+        }
         const { accessLinks, openLanAccess } = await import("./mobile")
         // A la maison, la page passe par la liaison chiffree du reseau local.
         await openLanAccess()

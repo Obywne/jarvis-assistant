@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:"
+    />
+    <title>JARVIS, accès à distance</title>
+    <style>
+      :root {
+        --cyan: #35e0ff;
+        --cyan-dim: #7fd3e6;
+        --bg: #03070c;
+        --panel: rgba(14, 30, 44, 0.72);
+        --line: rgba(53, 224, 255, 0.24);
+        --text: #d3ecf5;
+        --muted: #7797a6;
+        --ok: #58e6a4;
+        --warn: #ffd596;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body {
+        background: radial-gradient(120% 120% at 30% 0%, #071826 0%, var(--bg) 62%);
+        color: var(--text);
+        font-family: "Segoe UI", system-ui, sans-serif;
+        font-size: 14.5px;
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      button { font: inherit; }
+      button:focus { outline: none; }
+      button:focus-visible { box-shadow: 0 0 0 3px rgba(53, 224, 255, 0.28); }
+      ::-webkit-scrollbar { width: 8px; }
+      ::-webkit-scrollbar-thumb { background: rgba(53, 224, 255, 0.22); border-radius: 8px; }
+
+      .drag { position: fixed; inset: 0 0 auto 0; height: 36px; -webkit-app-region: drag; }
+      .close {
+        position: fixed; top: 6px; right: 8px; width: 32px; height: 26px;
+        border: none; background: none; color: var(--muted); font-size: 16px; cursor: pointer;
+        -webkit-app-region: no-drag;
+      }
+      .close:hover { color: #ff8f8f; }
+
+      header { padding: 34px 36px 6px; }
+      .brand { letter-spacing: 0.42em; font-size: 12.5px; color: var(--cyan); margin: 0 0 6px; }
+      h1 { font-size: 23px; font-weight: 600; margin: 0 0 6px; color: #eef9ff; }
+      .sub { color: var(--muted); margin: 0; line-height: 1.5; }
+
+      main { flex: 1; overflow-y: auto; padding: 14px 36px 8px; }
+      section {
+        border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+        padding: 16px 18px; margin-bottom: 14px;
+      }
+      h2 { font-size: 16px; font-weight: 600; margin: 0 0 3px; color: #eef9ff; display: flex; align-items: center; gap: 10px; }
+      h2 .tag { margin-left: auto; font-size: 11.5px; font-weight: 400; color: var(--cyan-dim); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+      .lead { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 0 0 12px; }
+
+      .steps { list-style: none; margin: 0; padding: 0; }
+      .steps li { display: flex; gap: 13px; padding: 10px 0; border-top: 1px solid rgba(53, 224, 255, 0.1); }
+      .steps li:first-child { border-top: none; }
+      .num {
+        width: 26px; height: 26px; border-radius: 50%; flex: none; margin-top: 1px;
+        display: grid; place-items: center; font-size: 12.5px;
+        border: 1px solid var(--line); color: var(--muted);
+      }
+      li.now .num { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 12px rgba(53, 224, 255, 0.35); }
+      li.done .num { border-color: var(--ok); color: var(--ok); }
+      li.later { opacity: 0.5; }
+      .body { flex: 1; min-width: 0; }
+      .body b { display: block; font-weight: 600; color: #eef9ff; }
+      .body p { margin: 2px 0 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+      .act { margin-top: 9px; display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+      .note { font-size: 12.5px; color: var(--cyan-dim); }
+
+      .btn {
+        cursor: pointer; border-radius: 8px; padding: 8px 16px; white-space: nowrap;
+        border: 1px solid var(--cyan); color: #eef9ff; font-weight: 600;
+        background: linear-gradient(180deg, rgba(53, 224, 255, 0.24), rgba(53, 224, 255, 0.08));
+      }
+      .btn:hover { filter: brightness(1.2); }
+      .btn[disabled] { opacity: 0.45; cursor: default; filter: none; }
+      .btn.ghost { border-color: var(--line); background: none; font-weight: 400; color: var(--text); }
+
+      .open { display: flex; gap: 18px; align-items: center; margin-top: 4px; }
+      .qr { width: 150px; height: 150px; flex: none; background: #fff; border-radius: 10px; padding: 7px; }
+      .qr svg { width: 100%; height: 100%; display: block; }
+      .how { font-size: 13px; color: var(--muted); line-height: 1.55; }
+      .how b { color: var(--text); font-weight: 600; }
+      .link {
+        margin-top: 8px; padding: 7px 10px; border-radius: 7px; background: rgba(2, 10, 16, 0.75); border: 1px solid var(--line);
+        font-family: Consolas, monospace; font-size: 11.5px; color: var(--cyan-dim); word-break: break-all; user-select: text;
+      }
+      .hidden { display: none !important; }
+      footer { padding: 4px 36px 18px; font-size: 12px; color: var(--warn); line-height: 1.45; }
+    </style>
+  </head>
+  <body>
+    <div class="drag"></div>
+    <button type="button" class="close" id="close" title="Fermer" aria-label="Fermer">&#10005;</button>
+
+    <header>
+      <p class="brand">J.A.R.V.I.S.</p>
+      <h1>Accès à distance</h1>
+      <p class="sub">Parlez-moi depuis votre téléphone, une tablette ou un autre ordinateur, dans un simple navigateur. Rien à installer pour la maison ; une application gratuite pour l'extérieur.</p>
+    </header>
+
+    <main>
+      <!-- A la maison -->
+      <section>
+        <h2>À la maison <span class="tag">Même Wi-Fi</span></h2>
+        <p class="lead">Votre téléphone est sur le même réseau que ce PC. La liaison est chiffrée.</p>
+        <div id="lanOff">
+          <button type="button" class="btn" id="lanOn">Activer l'accès à la maison</button>
+          <p class="lead" style="margin: 9px 0 0">Windows peut demander d'autoriser JARVIS sur le réseau : acceptez pour les réseaux privés.</p>
+        </div>
+        <div class="open hidden" id="lanOpen">
+          <div class="qr" id="lanQr"></div>
+          <div class="how">
+            <b>Scannez ce code avec l'appareil photo du téléphone.</b><br />
+            La première fois, le navigateur affiche un avertissement, car le certificat est celui de votre PC et non celui d'un site public : choisissez « Paramètres avancés », puis « Continuer ».
+            <div class="link" id="lanUrl"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Partout -->
+      <section>
+        <h2>Partout <span class="tag">Avec Tailscale, gratuit</span></h2>
+        <p class="lead">Tailscale relie vos appareils entre eux par un tunnel chiffré, comme s'ils étaient sur le même réseau. JARVIS n'est jamais exposé sur internet, et il n'y a aucun réglage de box à faire.</p>
+        <ol class="steps">
+          <li id="s1">
+            <span class="num">1</span>
+            <div class="body">
+              <b>Installer Tailscale sur ce PC</b>
+              <p id="s1t">Je télécharge l'installateur officiel et vérifie sa signature. Windows vous demandera de confirmer.</p>
+              <div class="act" id="s1a"><button type="button" class="btn" id="install">Installer Tailscale</button><span class="note" id="s1n"></span></div>
+            </div>
+          </li>
+          <li id="s2">
+            <span class="num">2</span>
+            <div class="body">
+              <b>Créer votre compte et connecter ce PC</b>
+              <p id="s2t">Une page s'ouvre dans votre navigateur. Un compte Google, Microsoft, Apple ou GitHub suffit : aucun mot de passe de plus à retenir.</p>
+              <div class="act" id="s2a"><button type="button" class="btn" id="login">Me connecter</button><span class="note" id="s2n"></span></div>
+            </div>
+          </li>
+          <li id="s3">
+            <span class="num">3</span>
+            <div class="body">
+              <b>Installer Tailscale sur votre téléphone</b>
+              <p id="s3t">Installez l'application, puis connectez-vous avec <b style="display: inline">le même compte</b> qu'à l'étape 2. C'est ce qui relie le téléphone à ce PC.</p>
+              <div class="act" id="s3a">
+                <button type="button" class="btn ghost" data-url="https://apps.apple.com/app/tailscale/id1470499037">iPhone, iPad</button>
+                <button type="button" class="btn ghost" data-url="https://play.google.com/store/apps/details?id=com.tailscale.ipn">Android</button>
+                <button type="button" class="btn ghost" data-url="https://tailscale.com/download">Autre appareil</button>
+                <span class="note" id="s3n"></span>
+              </div>
+            </div>
+          </li>
+          <li id="s4">
+            <span class="num">4</span>
+            <div class="body">
+              <b>Ouvrir JARVIS sur le téléphone</b>
+              <p id="s4t">Le code apparaîtra ici dès que ce PC sera connecté.</p>
+              <div class="open hidden" id="remoteOpen">
+                <div class="qr" id="remoteQr"></div>
+                <div class="how">
+                  <b>Scannez ce code</b>, Tailscale étant allumé sur le téléphone. Ajoutez ensuite la page à l'écran d'accueil pour la retrouver comme une application.
+                  <div class="link" id="remoteUrl"></div>
+                </div>
+              </div>
+            </div>
+          </li>
+        </ol>
+      </section>
+    </main>
+
+    <footer>Ces codes et ces liens contiennent votre clé d'accès : ils donnent le contrôle complet de JARVIS. Ne les partagez pas et ne les photographiez pas pour quelqu'un d'autre.</footer>
+
+    <script>
+      (function () {
+        var api = window.jarvis || {}
+        var $ = function (id) { return document.getElementById(id) }
+        var busy = { install: false, login: false }
+
+        function mark(id, state, label) {
+          var li = $(id)
+          li.className = state
+          li.querySelector(".num").textContent = state === "done" ? "✓" : label
+        }
+        function show(id, on) { $(id).classList.toggle("hidden", !on) }
+
+        function render(s) {
+          if (!s) return
+          // A la maison
+          show("lanOff", !s.lan)
+          show("lanOpen", Boolean(s.lan))
+          if (s.lan) {
+            if ($("lanUrl").textContent !== s.lan.url) { $("lanQr").innerHTML = s.lan.qr; $("lanUrl").textContent = s.lan.url }
+          }
+          // Partout
+          var step = s.tailnet.step
+          var installed = step !== "absent"
+          var ready = step === "ready"
+          mark("s1", installed ? "done" : "now", "1")
+          show("s1a", !installed)
+          $("s1t").textContent = installed ? "Tailscale est installé sur ce PC." : "Je télécharge l'installateur officiel et vérifie sa signature. Windows vous demandera de confirmer."
+          mark("s2", ready ? "done" : installed ? "now" : "later", "2")
+          show("s2a", installed && !ready)
+          if (ready) $("s2t").textContent = "Ce PC est connecté à votre compte Tailscale."
+          var phone = ready && s.tailnet.devices > 0
+          mark("s3", phone ? "done" : ready ? "now" : "later", "3")
+          $("s3n").textContent = ready ? (s.tailnet.devices > 0 ? s.tailnet.devices + (s.tailnet.devices > 1 ? " autres appareils reliés à votre compte." : " autre appareil relié à votre compte.") : "Aucun autre appareil sur votre compte pour l'instant.") : ""
+          mark("s4", ready ? "now" : "later", "4")
+          show("remoteOpen", Boolean(s.remote))
+          if (s.remote) {
+            $("s4t").textContent = ""
+            if ($("remoteUrl").textContent !== s.remote.url) { $("remoteQr").innerHTML = s.remote.qr; $("remoteUrl").textContent = s.remote.url }
+          } else {
+            $("s4t").textContent = ready ? "Préparation du lien..." : "Le code apparaîtra ici dès que ce PC sera connecté."
+          }
+          if (installed) busy.install = false
+          if (ready) busy.login = false
+          $("install").disabled = busy.install
+          $("login").disabled = busy.login
+        }
+
+        async function refresh() {
+          if (!api.accessState) return
+          try { render(await api.accessState()) } catch (e) {}
+        }
+
+        $("close").addEventListener("click", function () { window.close() })
+        $("lanOn").addEventListener("click", async function () {
+          $("lanOn").disabled = true
+          if (api.accessLan) await api.accessLan().catch(function () {})
+          $("lanOn").disabled = false
+          refresh()
+        })
+        $("install").addEventListener("click", async function () {
+          busy.install = true
+          $("install").disabled = true
+          $("s1n").textContent = "Téléchargement..."
+          var res = api.accessInstall ? await api.accessInstall().catch(function () { return null }) : null
+          if (res && res.ok) $("s1n").textContent = "L'installateur est ouvert : suivez ses étapes, je détecte la fin tout seul."
+          else { busy.install = false; $("install").disabled = false; $("s1n").textContent = (res && res.error) || "Installation impossible." }
+        })
+        $("login").addEventListener("click", async function () {
+          busy.login = true
+          $("login").disabled = true
+          $("s2n").textContent = "Ouverture de la page de connexion..."
+          var opened = api.accessLogin ? await api.accessLogin().catch(function () { return false }) : false
+          $("s2n").textContent = opened
+            ? "Terminez la connexion dans votre navigateur, je détecte la fin tout seul."
+            : "Ouvrez Tailscale depuis son icône près de l'horloge, puis « Log in »."
+          busy.login = false
+          $("login").disabled = false
+        })
+        Array.prototype.forEach.call(document.querySelectorAll("[data-url]"), function (b) {
+          b.addEventListener("click", function () { if (api.accessOpen) api.accessOpen(b.dataset.url) })
+        })
+
+        refresh()
+        setInterval(refresh, 3000)
+      })()
+    </script>
+  </body>
+</html>

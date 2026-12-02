@@ -6,7 +6,7 @@
 
 Assistant personnel vocal pour Windows : une interface holographique plein écran, une voix de majordome, et un cerveau qui agit réellement sur le PC (applications, fichiers, rappels, domotique).
 
-> **État du projet : version 0.3.0, pré-version.** L'application s'installe, se configure et répond sur un PC vierge. Voir la [feuille de route](docs/ROADMAP.md) pour ce qui est vérifié et ce qui reste à faire.
+> **État du projet : version 0.3.1, pré-version.** L'application s'installe, se configure et répond sur un PC vierge. Voir la [feuille de route](docs/ROADMAP.md) pour ce qui est vérifié et ce qui reste à faire.
 
 ## Ce que fait JARVIS
 
@@ -74,12 +74,12 @@ Pour faire tourner le JARVIS principal sur une machine toujours allumée, sans i
 
 ## Accès à distance
 
-JARVIS se pilote aussi depuis un navigateur : téléphone, tablette, autre ordinateur (Windows, Mac ou Linux), sans rien y installer. Dites « Jarvis, ouvre l'accès à distance » : les liens s'affichent à l'écran.
+JARVIS se pilote aussi depuis un navigateur : téléphone, tablette, autre ordinateur (Windows, Mac ou Linux), sans rien y installer. Dites « Jarvis, ouvre l'accès à distance » : une fenêtre vous guide pas à pas et affiche un code QR à scanner avec le téléphone.
 
 | Où | Comment |
 |---|---|
 | **À la maison** (même réseau) | Lien chiffré avec le certificat de votre PC. Au premier accès, le navigateur affiche un avertissement : « Paramètres avancés », puis « Continuer » |
-| **Partout** | Par [Tailscale](https://tailscale.com), gratuit, installé sur le PC et sur l'appareil avec le même compte |
+| **Partout** | Par [Tailscale](https://tailscale.com), gratuit. La fenêtre vous accompagne : elle installe Tailscale sur le PC (installateur officiel, signature vérifiée), ouvre la page de création de compte et de connexion, vous indique l'application à installer sur le téléphone, puis affiche le code à scanner. Elle détecte seule chaque étape franchie |
 
 JARVIS n'est jamais exposé directement sur internet. Les liens contiennent votre clé d'accès : ne les partagez pas.
 

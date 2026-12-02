@@ -174,9 +174,10 @@ export const SKILLS: Skill[] = [
     glyph: "⌁",
     summary: "Piloter JARVIS depuis un navigateur : téléphone, tablette ou autre ordinateur, à la maison ou ailleurs.",
     state: "ready",
-    examples: ["Jarvis, ouvre l'accès à distance", "Jarvis, comment je te parle depuis mon téléphone ?"],
+    examples: ["Jarvis, ouvre l'accès à distance", "Jarvis, comment je te parle depuis mon téléphone ?", "Jarvis, aide-moi à installer Tailscale"],
     recipes: [
-      '& "<UI_CLI>" acces  -- affiche a l\'ecran les liens de la page de controle (reseau de la maison en liaison chiffree, et Tailscale pour l\'exterieur)',
+      '& "<UI_CLI>" acces  -- ouvre la fenetre d\'acces a distance : elle guide pas a pas (activer l\'acces a la maison ; installer Tailscale, creer le compte et se connecter pour l\'exterieur) et affiche les codes QR a scanner avec le telephone',
+      "Si monsieur demande comment installer ou configurer Tailscale, ouvre cette fenetre : elle fait l'installation et la connexion avec lui.",
       "Ne lis jamais ces liens a voix haute (ils contiennent la cle) : dis qu'ils sont a l'ecran."
     ]
   },

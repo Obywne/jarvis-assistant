@@ -67,7 +67,7 @@ Vérifié avec trois profils isolés sur une même machine : le principal donne 
 | Serveur sans écran | Installateur (Windows et Linux) ; aujourd'hui build manuel |
 | Mises à jour | Écrites (`src/main/updater.ts`), actives dès que les versions sont publiques ; à valider sur une vraie montée de version |
 | Mac et Linux | Connecteur et poste client pour macOS et Linux (aujourd'hui : Windows, et tout appareil par le navigateur). L'agent actuel repose sur PowerShell ; il faut une version par système |
-| Accès à distance | Code QR pour ouvrir la page sur un téléphone ; renouvellement de la clé d'accès ; liste et retrait des appareils reliés |
+| Accès à distance | La fenêtre guidée et ses codes QR sont faits (`src/main/access.ts`, `src/main/tailnet.ts`). Restent : jouer l'installation de Tailscale et la connexion de bout en bout sur un PC qui ne l'a pas ; renouvellement de la clé d'accès ; liste et retrait des appareils reliés |
 | Android | Application compagnon |
 | Signature | Certificat de signature de code, pour supprimer l'avertissement SmartScreen |
 

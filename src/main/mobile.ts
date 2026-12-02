@@ -134,6 +134,14 @@ export async function openLanAccess(): Promise<boolean> {
 }
 
 /**
+ * Tailscale vient d'apparaitre sur ce PC (installe ou connecte apres le
+ * demarrage de JARVIS) : on se met a l'ecouter, sans redemarrer.
+ */
+export async function refreshTailscaleAccess(): Promise<void> {
+  await knownServer?.listenTailscale()
+}
+
+/**
  * Liens de la page de controle de JARVIS, pour un navigateur : sur le reseau
  * local (liaison chiffree, si elle est ouverte) et par Tailscale (s'il est la).
  */
@@ -757,6 +765,25 @@ export class MobileServer {
     actionBase = `${base}/action?t=${this.actionToken}`
     console.log("[jarvis] acces des appareils :", base)
     return currentUrl
+  }
+
+  /** Voir refreshTailscaleAccess. */
+  async listenTailscale(): Promise<void> {
+    if (this.server || process.env.JARVIS_BIND) return
+    const tail = tailscaleIP()
+    if (!tail) return
+    // Jamais demarre (ni Tailscale ni reseau local jusqu'ici) : demarrage complet.
+    if (!this.started) {
+      await this.start()
+      return
+    }
+    const server = createServer(this.entry)
+    await new Promise<void>((resolve, reject) => {
+      server.once("error", reject)
+      server.listen(PORT, tail, () => resolve())
+    })
+    this.server = server
+    console.log("[jarvis] appareils : ecoute ouverte sur Tailscale")
   }
 
   /** Voir accessLinks. */
