@@ -1,0 +1,615 @@
+/* =====================================================================
+   Calque holographique.
+   Regle de performance (2 coeurs, GPU integre) : uniquement transform et
+   opacity en animation, une couche par element anime, aucune ombre animee.
+   ===================================================================== */
+
+.holo {
+  --holo-speed: 1;
+  --holo-tint: var(--cyan);
+  position: fixed;
+  inset: 56px 360px 0 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.holo[data-status="thinking"] {
+  --holo-speed: 0.35;
+  --holo-tint: var(--gold);
+}
+
+.holo[data-status="speaking"] { --holo-speed: 0.6; }
+.holo[data-status="listening"] { --holo-speed: 0.5; }
+.holo[data-status="error"] { --holo-tint: var(--red); }
+
+/* ------------------------------------------------------------ anneaux */
+
+.holo-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.holo-box {
+  position: relative;
+  width: min(88vh, 62vw);
+  height: min(88vh, 62vw);
+}
+
+.holo-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--cyan);
+  will-change: transform;
+  transition: opacity 0.6s ease;
+}
+
+/* Lunette graduee fixe : rasterisee une fois, plus aucun cout ensuite. */
+.holo-ring-deg {
+  stroke-width: 1;
+  opacity: 0.4;
+  will-change: auto;
+}
+
+.holo-deg {
+  fill: var(--cyan);
+  stroke: none;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-anchor: middle;
+  opacity: 0.55;
+}
+
+.holo-ring-spin {
+  opacity: 0.6;
+  animation: spin-cw calc(70s * var(--holo-speed)) linear infinite;
+}
+
+.holo-dash {
+  stroke-width: 1.2;
+  stroke-dasharray: 2 9;
+  opacity: 0.55;
+}
+
+.holo-gold {
+  stroke: var(--holo-tint);
+  stroke-width: 3;
+}
+
+.holo[data-status="thinking"] .holo-ring-deg { opacity: 0.6; }
+.holo[data-status="thinking"] .holo-ring-spin { opacity: 0.85; }
+
+/* ------------------------------------------------------------ satellites */
+
+/* Chaque satellite est un triangle de 8 px pose au centre, qui tourne puis
+   s'ecarte de son rayon : seul ce minuscule calque est recompose. */
+.holo-sat {
+  --box: min(88vh, 62vw);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  background: var(--cyan);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  opacity: 0.9;
+  will-change: transform;
+  animation: holo-orbit calc(24s * var(--holo-speed)) linear infinite;
+}
+
+.holo-sat-a { --r: calc(var(--box) * 0.41); }
+.holo-sat-b { --r: calc(var(--box) * 0.36); background: var(--holo-tint); animation-duration: calc(38s * var(--holo-speed)); animation-direction: reverse; }
+.holo-sat-c { --r: calc(var(--box) * 0.28); animation-duration: calc(17s * var(--holo-speed)); animation-delay: -6s; }
+
+@keyframes holo-orbit {
+  from { transform: rotate(0deg) translateY(calc(-1 * var(--r))); }
+  to { transform: rotate(360deg) translateY(calc(-1 * var(--r))); }
+}
+
+/* ------------------------------------------------------------ balayage */
+
+/* Secteur vectoriel rasterise une fois puis tourne (pas de masque : un
+   masque sur un element anime force un nouveau rendu a chaque image). */
+.holo-sweep {
+  position: absolute;
+  inset: 21%;
+  opacity: 0.45;
+  will-change: transform;
+  animation: spin-cw calc(9s * var(--holo-speed)) linear infinite;
+}
+
+.holo-sweep svg { width: 100%; height: 100%; display: block; }
+
+.holo[data-status="thinking"] .holo-sweep { opacity: 0.7; }
+
+/* ------------------------------------------------------------ ondes */
+
+.holo-pulse {
+  position: absolute;
+  inset: 30%;
+  border-radius: 50%;
+  border: 1.5px solid var(--cyan);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: holo-wave 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  animation-play-state: paused;
+}
+
+.holo-pulse:nth-of-type(2) { animation-delay: -0.8s; }
+.holo-pulse:nth-of-type(3) { animation-delay: -1.6s; }
+
+.holo[data-status="speaking"] .holo-pulse,
+.holo[data-status="listening"] .holo-pulse {
+  animation-play-state: running;
+}
+
+.holo[data-status="listening"] .holo-pulse { border-color: var(--cyan); animation-duration: 1.8s; }
+
+@keyframes holo-wave {
+  0% { transform: scale(0.7); opacity: 0.55; }
+  100% { transform: scale(1.55); opacity: 0; }
+}
+
+/* ------------------------------------------------------------ visee */
+
+.holo-target {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--holo-tint);
+  opacity: 0.6;
+  will-change: transform, opacity;
+  animation: holo-lock 6s ease-in-out infinite;
+}
+
+.holo-target-tl { top: 31%; left: 31%; border-right: 0; border-bottom: 0; --tx: -14px; --ty: -14px; }
+.holo-target-tr { top: 31%; right: 31%; border-left: 0; border-bottom: 0; --tx: 14px; --ty: -14px; }
+.holo-target-bl { bottom: 31%; left: 31%; border-right: 0; border-top: 0; --tx: -14px; --ty: 14px; }
+.holo-target-br { bottom: 31%; right: 31%; border-left: 0; border-top: 0; --tx: 14px; --ty: 14px; }
+
+@keyframes holo-lock {
+  0%, 100% { transform: translate(var(--tx), var(--ty)); opacity: 0.15; }
+  40%, 70% { transform: translate(0, 0); opacity: 0.7; }
+}
+
+/* ------------------------------------------------------------ flux de donnees */
+
+.holo-data {
+  position: absolute;
+  top: 18%;
+  bottom: 18%;
+  width: 150px;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 9px;
+  line-height: 15px;
+  letter-spacing: 0.08em;
+  color: var(--cyan);
+  opacity: 0.32;
+}
+
+/* Fondu haut et bas par un degrade fixe pose par-dessus, pas par un masque. */
+.holo-data::before,
+.holo-data::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 22%;
+  z-index: 1;
+}
+.holo-data::before { top: 0; background: linear-gradient(to bottom, var(--bg), transparent); }
+.holo-data::after { bottom: 0; background: linear-gradient(to top, var(--bg), transparent); }
+
+.holo-data-left { left: 150px; }
+.holo-data-right { right: 120px; text-align: right; }
+
+/* Avance ligne par ligne (36 crans par cycle) au lieu de glisser en continu. */
+.holo-data-roll {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  animation: holo-roll calc(54s * var(--holo-speed)) steps(36) infinite;
+}
+
+.holo-data-roll-slow { animation-duration: calc(72s * var(--holo-speed)); animation-direction: reverse; }
+
+.holo[data-status="thinking"] .holo-data { color: var(--gold); opacity: 0.45; }
+
+@keyframes holo-roll {
+  to { transform: translateY(-50%); }
+}
+
+/* ------------------------------------------------------------ mini-radar */
+
+.holo-radar {
+  position: absolute;
+  left: 46px;
+  top: 96px;
+  width: 112px;
+  height: 112px;
+}
+
+.holo-radar svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 1;
+  opacity: 0.55;
+}
+
+.holo-radar-sweep {
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(53, 232, 255, 0.45), transparent 60deg);
+  will-change: transform;
+  animation: spin-cw 4s linear infinite;
+}
+
+.holo-blip {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: var(--gold);
+  opacity: 0;
+  animation: holo-blip 4s ease-out infinite;
+}
+
+@keyframes holo-blip {
+  0%, 100% { opacity: 0; transform: scale(0.5); }
+  8% { opacity: 1; transform: scale(1.4); }
+  60% { opacity: 0.25; transform: scale(1); }
+}
+
+.holo-radar-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -18px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.22em;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------ echelle de cap */
+
+.holo-ladder {
+  position: absolute;
+  top: 70px;
+  right: 34px;
+  width: 46px;
+  height: 180px;
+  overflow: hidden;
+  border-right: 1px solid rgba(53, 232, 255, 0.35);
+}
+
+.holo-ladder::before,
+.holo-ladder::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 30%;
+  z-index: 1;
+}
+.holo-ladder::before { top: 0; background: linear-gradient(to bottom, var(--bg), transparent); }
+.holo-ladder::after { bottom: 0; background: linear-gradient(to top, var(--bg), transparent); }
+
+.holo-ladder-roll {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  animation: holo-roll calc(36s * var(--holo-speed)) steps(24) infinite;
+}
+
+.holo-ladder-roll span {
+  height: 12px;
+  border-top: 1px solid rgba(53, 232, 255, 0.25);
+  margin-left: 30px;
+  font-family: var(--mono);
+  font-size: 8px;
+  line-height: 10px;
+  color: var(--cyan);
+  opacity: 0.6;
+}
+
+.holo-ladder-roll span[data-major] {
+  margin-left: 0;
+  border-top-color: rgba(53, 232, 255, 0.6);
+}
+
+.holo-ladder-mark {
+  position: absolute;
+  top: 50%;
+  right: -1px;
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+  border-right-color: var(--gold);
+  transform: translateY(-50%);
+}
+
+/* ------------------------------------------------------------ particules */
+
+.holo-dust i {
+  position: absolute;
+  bottom: -10px;
+  border-radius: 50%;
+  background: var(--cyan);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation-name: holo-float;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes holo-float {
+  0% { transform: translateY(0); opacity: 0; }
+  12% { opacity: 0.55; }
+  85% { opacity: 0.35; }
+  100% { transform: translateY(-105vh); opacity: 0; }
+}
+
+/* ------------------------------------------------------------ barre du haut */
+
+.topbar { position: relative; }
+
+.topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 22%;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--cyan), transparent);
+  opacity: 0.8;
+  will-change: transform;
+  animation: holo-scanline 7s ease-in-out infinite;
+}
+
+@keyframes holo-scanline {
+  0% { transform: translateX(-100%); }
+  50% { transform: translateX(460%); }
+  100% { transform: translateX(-100%); }
+}
+
+/* ------------------------------------------------------------ fenetres */
+
+.holo-window {
+  animation: holo-unfold 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes holo-unfold {
+  0% { opacity: 0; transform: scaleY(0.02) scaleX(0.6); }
+  35% { opacity: 1; transform: scaleY(0.02) scaleX(1); }
+  45% { opacity: 0.6; }
+  55% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+
+.holo-head { position: relative; }
+
+.holo-head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 30%;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--cyan), transparent);
+  pointer-events: none;
+  will-change: transform;
+  animation: holo-edge 4.5s ease-in-out infinite;
+}
+
+@keyframes holo-edge {
+  0% { transform: translateX(-100%); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateX(340%); opacity: 0; }
+}
+
+/* ------------------------------------------------------------ messages */
+
+.line {
+  animation: holo-line 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes holo-line {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ------------------------------------------------------------ demarrage */
+
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4vh;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, rgba(3, 14, 22, 0.94), #03070c 70%);
+  animation: boot-out 4.2s ease forwards;
+}
+
+.boot-rings {
+  flex: none;
+  width: min(52vh, 52vw);
+  height: min(52vh, 52vw);
+  fill: none;
+  stroke: var(--cyan);
+}
+
+.boot-ring {
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: boot-draw 1.4s cubic-bezier(0.6, 0, 0.2, 1) forwards;
+}
+
+.boot-ring-1 { stroke-width: 1; opacity: 0.6; }
+.boot-ring-2 { stroke: var(--gold); animation-delay: 0.25s; }
+.boot-ring-3 { stroke-dasharray: 0.02 0.01; animation-delay: 0.5s; opacity: 0.8; }
+
+.boot-core {
+  fill: rgba(53, 232, 255, 0.25);
+  stroke: var(--cyan);
+  stroke-width: 2;
+  transform-origin: 200px 200px;
+  animation: boot-core 1.6s ease-out 0.8s both;
+}
+
+.boot-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.28em;
+  color: var(--cyan);
+}
+
+.boot-lines span {
+  opacity: 0;
+  animation: boot-line 0.4s ease forwards;
+}
+
+.boot-lines span:last-child { color: var(--gold); }
+
+@keyframes boot-draw { to { stroke-dashoffset: 0; } }
+
+@keyframes boot-core {
+  0% { transform: scale(0); opacity: 0; }
+  60% { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes boot-line {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes boot-out {
+  0%, 78% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ------------------------------------------------------------ sobriete */
+
+@media (prefers-reduced-motion: reduce) {
+  .holo *,
+  .holo-window,
+  .holo-head::after,
+  .topbar::after,
+  .line {
+    animation: none !important;
+  }
+}
+
+/* Masque les animations quand une fenetre Windows est projetee (flux video deja couteux). */
+.app[data-heavy="1"] .holo-dust,
+.app[data-heavy="1"] .holo-data,
+.app[data-heavy="1"] .holo-sweep {
+  display: none;
+}
+
+/* Au repos, plus rien ne tourne : le HUD reste dessine a l'identique, mais le
+   processeur graphique n'a plus de couche a recomposer soixante fois par
+   seconde. C'est ce qui maintenait le CPU a 100 % sur ce PC. */
+.holo[data-status="idle"],
+.holo[data-status="idle"] *,
+.reticle[data-status="idle"],
+.reticle[data-status="idle"] * {
+  animation-play-state: paused !important;
+}
+
+
+/* =====================================================================
+   Refonte « chaque forme a une fonction »
+   Polices embarquees, hierarchie par l'epaisseur et l'opacite, blanc pour
+   l'actif, ambre pour l'attention, rouge pour l'erreur. Plus rien ne defile
+   sans raison : le journal et la colonne d'etat affichent du reel.
+   ===================================================================== */
+:root {
+  --cyan: #4fd8ff;
+  --cyan-dim: rgba(79, 216, 255, 0.35);
+  --cyan-faint: rgba(79, 216, 255, 0.12);
+  --white: #f2fdff;
+  /* L'ancien dore devient un blanc chaud (element actif) ; l'ambre est
+     reserve a l'attention (ecoute, sentinelle armee). */
+  --gold: #eafcff;
+  --gold-dim: rgba(234, 252, 255, 0.38);
+  --attention: #ffb000;
+  --sans: "Rajdhani", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --mono: "Share Tech Mono", "Cascadia Mono", "Consolas", ui-monospace, monospace;
+}
+
+body {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Arcs du reacteur : blancs (actifs), ambre seulement a l'ecoute. */
+.holo-gold { stroke: var(--white); }
+.holo[data-status="listening"] .holo-gold { stroke: var(--attention); }
+.holo-sat-b { background: var(--white); }
+.holo-deg { font-family: var(--mono); }
+
+/* Journal reel et etat du systeme : statiques, lisibles, hierarchises. */
+.holo-log,
+.holo-sys {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  top: 13%;
+  bottom: auto;
+  left: 250px;
+  height: 132px;
+  width: 200px;
+  font-size: 10px;
+  line-height: 16px;
+  opacity: 1;
+  color: rgba(79, 216, 255, 0.5);
+}
+.holo-log::before,
+.holo-log::after,
+.holo-sys::before,
+.holo-sys::after { content: none; }
+.holo-log span,
+.holo-sys span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.holo-log b { font-weight: 400; color: rgba(223, 246, 255, 0.35); margin-right: 6px; }
+.holo-log span:nth-last-child(-n + 3) { color: rgba(79, 216, 255, 0.85); }
+.holo-log span:last-child { color: var(--white); animation: holo-line 0.3s ease both; }
+.holo-sys { justify-content: flex-start; height: auto; top: 13%; left: auto; color: rgba(223, 246, 255, 0.45); }
+.holo-sys span:first-child { color: var(--white); }
+.holo[data-status="thinking"] .holo-data { color: rgba(79, 216, 255, 0.5); opacity: 1; }
+
+/* Radar : immobile en veille, balayage quand la sentinelle est armee. */
+.holo-radar { opacity: 0.55; }
+.holo-radar[data-armed] { opacity: 1; }
+.holo-radar[data-armed] svg { stroke: var(--attention); }
+.holo-radar[data-armed] .holo-radar-label { color: var(--attention); }
+.holo-radar-label { white-space: nowrap; left: -30px; right: -30px; }
+
+/* Elements purement decoratifs retires. */
+.holo-ladder,
+.holo-dust { display: none; }

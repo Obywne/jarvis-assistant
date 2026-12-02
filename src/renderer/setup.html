@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src data: blob:"
+    />
+    <title>JARVIS, première mise en route</title>
+    <style>
+      :root {
+        --cyan: #35e0ff;
+        --cyan-dim: #7fd3e6;
+        --bg: #03070c;
+        --panel: rgba(14, 30, 44, 0.72);
+        --line: rgba(53, 224, 255, 0.24);
+        --text: #d3ecf5;
+        --muted: #7797a6;
+        --ok: #58e6a4;
+        --bad: #ff8f8f;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body {
+        display: flex;
+        background: radial-gradient(120% 120% at 30% 0%, #071826 0%, var(--bg) 62%);
+        color: var(--text);
+        font-family: "Segoe UI", system-ui, sans-serif;
+        font-size: 14.5px;
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
+        overflow: hidden;
+      }
+      button, input, select { font: inherit; }
+      button:focus { outline: none; }
+      button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(53, 224, 255, 0.28); }
+      ::-webkit-scrollbar { width: 8px; }
+      ::-webkit-scrollbar-thumb { background: rgba(53, 224, 255, 0.22); border-radius: 8px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+
+      /* Barre de titre : deplacement et fermeture */
+      .drag { position: fixed; inset: 0 0 auto 0; height: 36px; -webkit-app-region: drag; }
+      .close {
+        position: fixed; top: 6px; right: 8px; width: 32px; height: 26px;
+        border: none; background: none; color: var(--muted); font-size: 16px; cursor: pointer;
+        -webkit-app-region: no-drag;
+      }
+      .close:hover { color: var(--bad); }
+
+      /* Colonne de gauche : ou on en est */
+      .rail {
+        width: 232px; flex: none; padding: 34px 26px 26px;
+        border-right: 1px solid var(--line);
+        background: rgba(3, 12, 20, 0.55);
+        display: flex; flex-direction: column;
+      }
+      .mark { width: 54px; height: 54px; margin: 0 0 14px -4px; filter: drop-shadow(0 0 10px rgba(53, 224, 255, 0.45)); }
+      .brand { letter-spacing: 0.42em; font-size: 13px; color: var(--cyan); margin: 0 0 4px; }
+      .tagline { font-size: 12.5px; color: var(--muted); margin: 0 0 34px; line-height: 1.45; }
+      .steps { list-style: none; margin: 0; padding: 0; }
+      .steps li { display: flex; align-items: center; gap: 12px; padding: 9px 0; color: var(--muted); }
+      .steps .dot {
+        width: 26px; height: 26px; border-radius: 50%; flex: none;
+        display: grid; place-items: center; font-size: 12.5px;
+        border: 1px solid var(--line); color: var(--muted);
+      }
+      .steps li.on { color: #eaf8ff; }
+      .steps li.on .dot { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 14px rgba(53, 224, 255, 0.35); }
+      .steps li.done .dot { background: rgba(53, 224, 255, 0.16); border-color: var(--cyan); color: var(--cyan); }
+      .rail .foot { margin-top: auto; font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+      /* Zone principale */
+      main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+      .page { flex: 1; padding: 42px 40px 6px; overflow-y: auto; display: none; }
+      .page.on { display: block; }
+      h1 { font-size: 23px; font-weight: 600; margin: 0 0 6px; color: #eef9ff; }
+      .sub { color: var(--muted); margin: 0 0 18px; line-height: 1.5; max-width: 540px; }
+      label.cap { display: block; font-size: 11.5px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--cyan-dim); margin: 0 0 7px; }
+      input[type="text"], input[type="password"], select {
+        width: 100%; background: rgba(2, 10, 16, 0.78); border: 1px solid var(--line); border-radius: 8px;
+        color: var(--text); padding: 10px 12px; outline: none; user-select: text;
+      }
+      input:focus, select:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(53, 224, 255, 0.12); }
+      select option { background: #06131d; }
+      .field { margin-bottom: 20px; max-width: 420px; }
+      .hint { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; line-height: 1.45; }
+
+      .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+      .chip {
+        padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line);
+        background: none; color: var(--text); cursor: pointer;
+      }
+      .chip.on { border-color: var(--cyan); background: rgba(53, 224, 255, 0.14); color: #eef9ff; }
+
+      /* Cartes de choix */
+      .card {
+        border: 1px solid var(--line); border-radius: 11px; background: var(--panel);
+        padding: 14px 16px; margin-bottom: 11px; cursor: pointer; transition: border-color 0.15s ease;
+      }
+      .card:hover { border-color: rgba(53, 224, 255, 0.5); }
+      .card.on { border-color: var(--cyan); box-shadow: 0 0 22px rgba(53, 224, 255, 0.1); }
+      .card .head { display: flex; align-items: center; gap: 12px; }
+      .radio { width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid var(--cyan-dim); flex: none; display: grid; place-items: center; }
+      .card.on .radio::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); }
+      .card b { font-size: 15px; font-weight: 600; color: #eef9ff; }
+      .tag { margin-left: auto; font-size: 11.5px; color: var(--cyan-dim); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+      .card .desc { margin: 4px 0 0 29px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+      .card .more { display: none; margin: 12px 0 2px 29px; cursor: default; }
+      .card.on .more { display: block; }
+      .row { display: flex; gap: 9px; align-items: center; }
+      .row > input, .row > select { flex: 1; min-width: 0; }
+      ol.how { margin: 0 0 10px; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+      a.link { color: var(--cyan); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+      .btn {
+        cursor: pointer; border-radius: 8px; padding: 10px 20px; white-space: nowrap;
+        border: 1px solid var(--cyan); color: #eef9ff; font-weight: 600;
+        background: linear-gradient(180deg, rgba(53, 224, 255, 0.24), rgba(53, 224, 255, 0.08));
+      }
+      .btn:hover { filter: brightness(1.2); }
+      .btn[disabled] { opacity: 0.45; cursor: default; filter: none; }
+      .btn.ghost { border-color: var(--line); background: none; font-weight: 400; color: var(--text); }
+      .btn.small { padding: 9px 14px; font-weight: 500; }
+      .result { margin: 0 0 0 29px; font-size: 13px; }
+      .result:not(:empty) { margin-top: 9px; }
+      .result.ok { color: var(--ok); }
+      .result.bad { color: var(--bad); }
+
+      /* Installation */
+      .bar { height: 8px; border-radius: 999px; background: rgba(53, 224, 255, 0.12); overflow: hidden; max-width: 520px; }
+      .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #1aa7c9, var(--cyan)); transition: width 0.4s ease; }
+      .bar.wait i { width: 35%; animation: slide 1.3s ease-in-out infinite; }
+      @keyframes slide { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
+      .state { margin: 12px 0 26px; color: var(--cyan-dim); min-height: 20px; }
+      .recap { list-style: none; padding: 0; margin: 0 0 22px; max-width: 520px; }
+      .recap li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid rgba(53, 224, 255, 0.1); }
+      .recap span { color: var(--muted); }
+      .keys { display: grid; grid-template-columns: auto 1fr; gap: 7px 16px; font-size: 13px; color: var(--muted); max-width: 520px; }
+      kbd { border: 1px solid var(--line); border-radius: 5px; padding: 1px 7px; color: var(--text); font-family: inherit; font-size: 12.5px; }
+
+      .tasks { list-style: none; margin: 0 0 20px; padding: 0; max-width: 560px; }
+      .tasks li { display: flex; gap: 13px; padding: 11px 0; border-bottom: 1px solid rgba(53, 224, 255, 0.1); }
+      .tasks .ico {
+        width: 24px; height: 24px; border-radius: 50%; flex: none; margin-top: 1px;
+        display: grid; place-items: center; font-size: 13px;
+        border: 1px solid var(--line); color: var(--muted);
+      }
+      .tasks li.run .ico { border-color: var(--cyan); border-top-color: transparent; animation: spin 0.9s linear infinite; }
+      .tasks li.ok .ico { border-color: var(--ok); color: var(--ok); }
+      .tasks li.warn .ico { border-color: #ffc46b; color: #ffc46b; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .tasks .body { flex: 1; min-width: 0; }
+      .tasks b { display: block; font-weight: 600; color: #eef9ff; }
+      .tasks .msg { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+      .tasks li.warn .msg { color: #ffd596; }
+      .tasks .bar { margin-top: 7px; height: 5px; display: none; }
+      .tasks li.run .bar { display: block; }
+      .meter { margin-top: 7px; height: 5px; border-radius: 999px; background: rgba(53, 224, 255, 0.12); overflow: hidden; max-width: 220px; display: none; }
+      .meter i { display: block; height: 100%; width: 0; background: var(--ok); transition: width 0.08s linear; }
+      .tasks li.ok .meter { display: block; }
+
+      .code {
+        width: 270px !important; text-align: center; font-size: 26px !important; letter-spacing: 0.32em;
+        padding: 12px 8px 12px 16px !important; font-variant-numeric: tabular-nums;
+      }
+      .big { font-size: 15px; line-height: 1.6; color: var(--text); max-width: 540px; }
+      .big li { margin-bottom: 6px; }
+
+      footer { display: flex; align-items: center; gap: 12px; padding: 16px 40px 24px; }
+      footer .spacer { flex: 1; }
+    </style>
+  </head>
+  <body>
+    <div class="drag"></div>
+    <button type="button" class="close" id="close" title="Fermer" aria-label="Fermer">&#10005;</button>
+
+    <aside class="rail">
+      <svg class="mark" viewBox="0 0 512 512" aria-hidden="true">
+        <g fill="none" stroke="#35e0ff" stroke-width="14" stroke-linecap="round">
+          <path d="M 256 82 A 174 174 0 0 1 406.7 169"/>
+          <path d="M 406.7 343 A 174 174 0 0 1 105.3 343"/>
+          <path d="M 105.3 169 A 174 174 0 0 1 256 82" stroke-opacity="0.5"/>
+        </g>
+        <circle cx="256" cy="256" r="124" fill="none" stroke="#35e0ff" stroke-opacity="0.9" stroke-width="22" stroke-dasharray="54.9 10" transform="rotate(-90 256 256)"/>
+        <circle cx="256" cy="256" r="84" fill="none" stroke="#7defff" stroke-opacity="0.6" stroke-width="5"/>
+        <circle cx="256" cy="256" r="42" fill="#b8f4ff"/>
+      </svg>
+      <p class="brand">J.A.R.V.I.S.</p>
+      <p class="tagline">Première mise en route</p>
+      <ol class="steps" id="steps"></ol>
+      <p class="foot">Rien n'est obligatoire. Tout reste sur ce PC et se modifie plus tard.</p>
+    </aside>
+
+    <main>
+      <!-- Accueil : que fait-on sur ce PC ? -->
+      <section class="page" data-page="role">
+        <h1>Bonjour.</h1>
+        <p class="sub">Je suis JARVIS, votre assistant. Deux minutes suffisent. Que voulez-vous faire sur ce PC ?</p>
+
+        <div class="card on" data-role="main">
+          <div class="head"><span class="radio"></span><b>Installer JARVIS ici</b><span class="tag">Le plus courant</span></div>
+          <p class="desc">JARVIS complet sur ce PC : il écoute, parle et agit. D'autres PC pourront s'y relier ensuite.</p>
+          <p class="desc" style="color: #ffd596">À savoir : JARVIS agit réellement sur ce PC (applications, fichiers, commandes) à partir de ce qu'il comprend. Comme tout assistant de ce type, il peut se tromper ou être trompé par un contenu piégé. N'installez-le que sur un PC qui est le vôtre.</p>
+        </div>
+
+        <div class="card" data-role="client">
+          <div class="head"><span class="radio"></span><b>Rejoindre un JARVIS existant</b><span class="tag">Un écran de plus</span></div>
+          <p class="desc">Ce PC devient un écran, un micro et une voix de plus pour un JARVIS déjà installé sur un autre PC de la maison.</p>
+        </div>
+
+        <div class="card" data-role="connector">
+          <div class="head"><span class="radio"></span><b>Connecteur</b><span class="tag">PC à piloter</span></div>
+          <p class="desc">Pas d'écran JARVIS ici : ce PC se laisse piloter par votre JARVIS principal (ouvrir une application, voir l'écran, contrôler la lecture).</p>
+        </div>
+      </section>
+
+      <!-- Rejoindre : appairage par code -->
+      <section class="page" data-page="join">
+        <h1>Relier ce PC</h1>
+        <p class="sub">Sur votre JARVIS principal, dites : « Jarvis, appaire un appareil ». Un code à huit chiffres s'affiche sur son écran.</p>
+
+        <div class="field" style="max-width: 520px">
+          <label class="cap" for="mains">Votre JARVIS principal</label>
+          <div class="row">
+            <select id="mains"><option value="">Recherche sur le réseau...</option></select>
+            <button type="button" class="btn small ghost" id="rescan">Chercher encore</button>
+          </div>
+          <p class="hint">Introuvable ? <a class="link" id="manualLink">Saisir son adresse à la main</a> (elle est affichée avec le code).</p>
+          <div class="row" id="manualRow" style="display: none; margin-top: 9px">
+            <input id="address" type="text" placeholder="192.168.1.50" autocomplete="off" spellcheck="false" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="cap" for="code">Code d'appairage</label>
+          <input id="code" class="code" type="text" inputmode="numeric" maxlength="9" placeholder="0000 0000" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="result" id="joinResult" style="margin-left: 0"></div>
+      </section>
+
+      <!-- Connecteur : termine -->
+      <section class="page" data-page="done">
+        <h1>Ce PC est relié.</h1>
+        <p class="sub" id="doneSub">Votre JARVIS principal peut maintenant le piloter.</p>
+        <ul class="big">
+          <li>Le connecteur démarre tout seul avec Windows.</li>
+          <li>Il reste visible dans la zone de notification, près de l'horloge : un clic droit permet de le quitter.</li>
+          <li>Essayez depuis votre JARVIS : « Jarvis, ouvre le bloc-notes sur l'autre PC ».</li>
+        </ul>
+      </section>
+
+      <!-- 1. Vous -->
+      <section class="page" data-page="you">
+        <h1>Faisons connaissance.</h1>
+        <p class="sub">Comment dois-je vous appeler ?</p>
+        <div class="field">
+          <label class="cap" for="name">Votre prénom</label>
+          <input id="name" type="text" maxlength="30" placeholder="Tony" autocomplete="off" spellcheck="false" />
+          <p class="hint">Facultatif. Il me sert à savoir à qui je parle.</p>
+        </div>
+        <div class="field" style="max-width: 540px">
+          <label class="cap">Je m'adresse à vous en disant</label>
+          <div class="chips" id="titles">
+            <button type="button" class="chip on" data-title="monsieur">Monsieur</button>
+            <button type="button" class="chip" data-title="madame">Madame</button>
+            <button type="button" class="chip" data-title="">Mon prénom</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. La voix -->
+      <section class="page" data-page="voice">
+        <h1>Ma voix</h1>
+        <p class="sub">Choisissez comment je vous parle. Vous pouvez écouter chaque voix avant de décider.</p>
+
+        <div class="card on" data-engine="edge">
+          <div class="head"><span class="radio"></span><b>Voix standard</b><span class="tag">Gratuite, rien à faire</span></div>
+          <p class="desc">Une voix française claire et posée. Fonctionne tout de suite.</p>
+          <div class="more">
+            <div class="row">
+              <select id="preset"></select>
+              <button type="button" class="btn small" data-test="edge">&#9654; Écouter</button>
+            </div>
+          </div>
+          <div class="result" data-result="edge"></div>
+        </div>
+
+        <div class="card" data-engine="fish">
+          <div class="head"><span class="radio"></span><b>La voix de JARVIS</b><span class="tag">Clé gratuite</span></div>
+          <p class="desc">Une voix grave de majordome, par Fish Audio. Il suffit d'une clé gratuite.</p>
+          <div class="more">
+            <ol class="how">
+              <li><a class="link" data-url="https://fish.audio/app/api-keys/">Ouvrir Fish Audio</a>, créer un compte gratuit, puis une clé API.</li>
+              <li>Coller la clé ci-dessous.</li>
+            </ol>
+            <div class="row" style="margin-bottom: 9px">
+              <input id="fishKey" type="password" placeholder="Votre clé Fish Audio" autocomplete="off" />
+            </div>
+            <div class="row">
+              <select id="fishModel"></select>
+              <button type="button" class="btn small" data-test="fish">&#9654; Tester</button>
+            </div>
+          </div>
+          <div class="result" data-result="fish"></div>
+        </div>
+
+        <div class="card" data-engine="eleven">
+          <div class="head"><span class="radio"></span><b>ElevenLabs</b><span class="tag">Clé ElevenLabs</span></div>
+          <p class="desc">Une voix grave de majordome, très naturelle. Demande un compte ElevenLabs.</p>
+          <div class="more">
+            <ol class="how">
+              <li><a class="link" data-url="https://elevenlabs.io/app/settings/api-keys">Ouvrir ElevenLabs</a> et créer une clé API.</li>
+              <li>Coller la clé ci-dessous.</li>
+            </ol>
+            <div class="row">
+              <input id="elevenKey" type="password" placeholder="Votre clé ElevenLabs" autocomplete="off" />
+              <button type="button" class="btn small" data-test="eleven">&#9654; Tester</button>
+            </div>
+          </div>
+          <div class="result" data-result="eleven"></div>
+        </div>
+      </section>
+
+      <!-- 3. Le cerveau -->
+      <section class="page" data-page="brain">
+        <h1>Mon cerveau</h1>
+        <p class="sub">C'est ce qui me permet de comprendre et d'agir. Je fonctionne sans aucun compte ; si vous avez un abonnement Claude, je deviens nettement plus fin.</p>
+
+        <div class="card on" data-brain="free">
+          <div class="head"><span class="radio"></span><b>Mode gratuit</b><span class="tag">Aucun compte</span></div>
+          <p class="desc">Je réponds avec des modèles gratuits. Idéal pour commencer, vous pourrez changer d'avis à tout moment.</p>
+        </div>
+
+        <div class="card" data-brain="claude">
+          <div class="head"><span class="radio"></span><b>Mon abonnement Claude</b><span class="tag">Recommandé si vous en avez un</span></div>
+          <p class="desc">Au premier démarrage, une fenêtre vous guidera pour vous connecter dans votre navigateur. Votre abonnement reste le vôtre : rien n'est partagé.</p>
+        </div>
+
+        <p class="hint" style="max-width: 540px">Plus tard, il suffira de dire : « Jarvis, relie mon abonnement Claude ».</p>
+      </section>
+
+      <!-- 4. Installation -->
+      <section class="page" data-page="install">
+        <h1 id="installTitle">Installation</h1>
+        <p class="sub" id="installSub">Je prépare tout ce qu'il me faut sur ce PC. Vous n'avez rien à faire.</p>
+
+        <ul class="tasks">
+          <li id="t-brain">
+            <span class="ico"></span>
+            <div class="body"><b>Mon cerveau</b><div class="msg">En attente...</div><div class="bar wait"><i></i></div></div>
+          </li>
+          <li id="t-ears">
+            <span class="ico"></span>
+            <div class="body"><b>Mon oreille</b><div class="msg">En attente...</div><div class="bar wait"><i></i></div></div>
+          </li>
+          <li id="t-mic">
+            <span class="ico"></span>
+            <div class="body"><b>Votre microphone</b><div class="msg">Vérification...</div><div class="meter"><i id="level"></i></div></div>
+          </li>
+          <li id="t-speech">
+            <span class="ico"></span>
+            <div class="body"><b>Reconnaissance vocale de Windows</b><div class="msg">Vérification...</div></div>
+          </li>
+        </ul>
+
+        <div class="keys">
+          <span><kbd>« Jarvis »</kbd></span><span>Dites mon nom, puis votre demande.</span>
+          <span><kbd>Ctrl</kbd> <kbd>Maj</kbd> <kbd>J</kbd></span><span>M'afficher ou me masquer.</span>
+          <span><kbd>Alt</kbd> <kbd>Espace</kbd></span><span>M'interrompre tout de suite.</span>
+        </div>
+      </section>
+
+      <footer>
+        <button type="button" class="btn ghost" id="back">Retour</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost" id="skip">Passer</button>
+        <button type="button" class="btn" id="next">Continuer</button>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        var api = window.jarvis || {}
+        var $ = function (id) { return document.getElementById(id) }
+        var all = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)) }
+        var role = "main"
+        var page = "role"
+        var paired = false
+        var title = "monsieur"
+        var engine = "edge"
+        var brain = "free"
+        var installed = false
+        var installing = false
+        var audio = null
+
+        function val(id) { return ($(id).value || "").trim() }
+
+        function voice(which) {
+          return {
+            engine: which || engine,
+            preset: $("preset").value,
+            fishKey: val("fishKey"),
+            fishModel: $("fishModel").value,
+            elevenKey: val("elevenKey")
+          }
+        }
+
+        function payload() {
+          var name = val("name")
+          return { name: name, title: title || name || "monsieur", voice: voice(), claude: brain === "claude" }
+        }
+
+        /* Le parcours depend du role choisi. */
+        var FLOWS = {
+          main: ["role", "you", "voice", "brain", "install"],
+          client: ["role", "join", "install"],
+          connector: ["role", "join", "done"]
+        }
+        var LABELS = { role: "Bienvenue", you: "Vous", voice: "La voix", brain: "Le cerveau", join: "Appairage", install: "Installation", done: "Terminé" }
+
+        function show() {
+          var flow = FLOWS[role]
+          var at = flow.indexOf(page)
+          all(".page").forEach(function (p) { p.classList.toggle("on", p.dataset.page === page) })
+          var list = $("steps")
+          list.innerHTML = ""
+          flow.forEach(function (id, i) {
+            var li = document.createElement("li")
+            var dot = document.createElement("span")
+            dot.className = "dot"
+            dot.textContent = i < at ? "\u2713" : String(i + 1)
+            li.appendChild(dot)
+            li.appendChild(document.createTextNode(LABELS[id]))
+            if (i === at) li.className = "on"
+            else if (i < at) li.className = "done"
+            list.appendChild(li)
+          })
+          var last = page === "install" || page === "done"
+          // Une fois appaire, on ne revient pas en arriere : le code a deja servi.
+          $("back").style.visibility = at > 0 && !last && !paired ? "visible" : "hidden"
+          $("skip").style.display = page === "you" || page === "voice" || page === "brain" ? "" : "none"
+          $("next").textContent = page === "install" ? "Lancer JARVIS" : page === "done" ? "Terminer" : page === "join" ? "Relier" : "Continuer"
+          $("next").disabled = page === "install" && !installed
+          if (page === "you") $("name").focus()
+          if (page === "join") { if (!$("mains").dataset.scanned) scan(); $("code").focus() }
+          if (page === "install") install()
+        }
+
+        /* Recherche des JARVIS principaux en cours d'appairage sur le reseau local. */
+        async function scan() {
+          var select = $("mains")
+          select.dataset.scanned = "1"
+          select.innerHTML = "<option value=''>Recherche sur le réseau...</option>"
+          var found = api.setupDiscover ? await api.setupDiscover().catch(function () { return [] }) : []
+          select.innerHTML = ""
+          if (!found.length) {
+            var none = document.createElement("option")
+            none.value = ""
+            none.textContent = "Aucun JARVIS trouvé pour l'instant"
+            select.appendChild(none)
+            return
+          }
+          found.forEach(function (m) {
+            var o = document.createElement("option")
+            o.value = m.address + ":" + m.port
+            o.textContent = m.name + " (" + m.address + ")"
+            select.appendChild(o)
+          })
+        }
+
+        async function join() {
+          var out = $("joinResult")
+          var address = val("address") || $("mains").value
+          var code = val("code").replace(/\D/g, "")
+          if (!address) { out.className = "result bad"; out.textContent = "Je ne trouve pas votre JARVIS principal. Demandez-lui un code d'appairage, puis « Chercher encore », ou saisissez son adresse."; return }
+          if (code.length !== 8) { out.className = "result bad"; out.textContent = "Le code comporte huit chiffres."; $("code").focus(); return }
+          $("next").disabled = true
+          out.className = "result"
+          out.textContent = "Liaison en cours..."
+          var res = api.setupPair ? await api.setupPair({ address: address, code: code, role: role }).catch(function () { return null }) : null
+          $("next").disabled = false
+          if (!res || !res.ok) {
+            out.className = "result bad"
+            out.textContent = (res && res.error) || "Liaison impossible."
+            return
+          }
+          paired = true
+          if (role === "connector") $("doneSub").textContent = "Votre JARVIS (" + res.name + ") peut maintenant le piloter."
+          page = role === "connector" ? "done" : "install"
+          show()
+        }
+
+        function stopAudio() {
+          if (audio) { try { audio.pause() } catch (e) {} audio = null }
+        }
+
+        /* Etape 2 : essai reel de la voix choisie */
+        async function test(which, button) {
+          var out = document.querySelector('[data-result="' + which + '"]')
+          stopAudio()
+          button.disabled = true
+          out.className = "result"
+          out.textContent = "Un instant..."
+          try {
+            var res = await api.setupVoiceTest(voice(which))
+            if (res && res.ok) {
+              out.className = "result ok"
+              out.textContent = "✓ Voici la voix que vous entendrez."
+              audio = new Audio("data:audio/mpeg;base64," + res.audio)
+              audio.play().catch(function () {})
+            } else {
+              out.className = "result bad"
+              out.textContent = (res && res.error) || "Essai impossible."
+            }
+          } catch (e) {
+            out.className = "result bad"
+            out.textContent = "Essai impossible."
+          }
+          button.disabled = false
+        }
+
+        /* Etape 4 : enregistrement, puis prerequis (cerveau, oreille, micro, reconnaissance vocale) */
+        function task(id, state, message, link) {
+          var li = $("t-" + id)
+          li.className = state
+          li.querySelector(".ico").textContent = state === "ok" ? "\u2713" : state === "warn" ? "!" : ""
+          var msg = li.querySelector(".msg")
+          msg.textContent = message
+          if (link) {
+            var a = document.createElement("a")
+            a.className = "link"
+            a.textContent = link[0]
+            a.addEventListener("click", function () { if (api.setupOpen) api.setupOpen(link[1]) })
+            msg.appendChild(document.createTextNode(" "))
+            msg.appendChild(a)
+          }
+        }
+
+        var micStream = null
+        function stopMic() {
+          if (micStream) { micStream.getTracks().forEach(function (t) { t.stop() }); micStream = null }
+        }
+
+        /* Le micro : present, autorise, et on montre qu'il entend (petit niveau sonore). */
+        async function checkMic() {
+          task("mic", "run", "Vérification...")
+          try {
+            var devices = await navigator.mediaDevices.enumerateDevices()
+            if (!devices.some(function (d) { return d.kind === "audioinput" })) {
+              task("mic", "warn", "Aucun microphone détecté. Branchez-en un : je l'utiliserai dès qu'il sera là. Vous pouvez aussi m'écrire.", ["Réglages du son", "ms-settings:sound"])
+              return
+            }
+            micStream = await navigator.mediaDevices.getUserMedia({ audio: true })
+            task("mic", "ok", "Je vous entends. Parlez pour voir le niveau.")
+            var ctx = new AudioContext()
+            var analyser = ctx.createAnalyser()
+            analyser.fftSize = 512
+            ctx.createMediaStreamSource(micStream).connect(analyser)
+            var data = new Uint8Array(analyser.fftSize)
+            ;(function tick() {
+              if (!micStream) { ctx.close(); return }
+              analyser.getByteTimeDomainData(data)
+              var peak = 0
+              for (var i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i] - 128))
+              $("level").style.width = Math.min(100, Math.round((peak / 64) * 100)) + "%"
+              requestAnimationFrame(tick)
+            })()
+          } catch (e) {
+            task("mic", "warn", "Windows me refuse l'accès au microphone. Autorisez les applications de bureau à l'utiliser.", ["Ouvrir le réglage", "ms-settings:privacy-microphone"])
+          }
+        }
+
+        async function checkSpeech() {
+          task("speech", "run", "Vérification...")
+          var res = api.setupCheck ? await api.setupCheck().catch(function () { return null }) : null
+          if (res && res.recognizerFr) task("speech", "ok", "En français : je reconnaîtrai mon nom.")
+          else task("speech", "warn", "Le français n'est pas installé pour la reconnaissance vocale de Windows : j'aurai du mal à entendre « Jarvis ». Ajoutez la langue française avec la reconnaissance vocale.", ["Ouvrir les langues", "ms-settings:regionlanguage"])
+        }
+
+        async function install() {
+          if (installing || installed) return
+          installing = true
+          stopAudio()
+          if (role === "client") $("t-brain").style.display = "none"
+          else task("brain", "run", "Préparation...")
+          checkMic()
+          checkSpeech()
+          var res = null
+          try {
+            // Un poste client est deja enregistre par l'appairage : son cerveau est ailleurs.
+            if (role === "main") await api.setupSave(payload())
+            res = await api.setupInstall({ brain: role === "main" })
+          } catch (e) {
+            res = null
+          }
+          if (res && res.brain) {
+            $("installTitle").textContent = "Tout est prêt."
+            $("installSub").textContent = "Il ne reste qu'à me lancer."
+          } else {
+            $("installTitle").textContent = "Presque prêt."
+            $("installSub").textContent = "Vos réglages sont enregistrés. Ce qui n'a pas pu être téléchargé le sera tout seul au prochain démarrage."
+            if (!res) { task("brain", "warn", "Remis à plus tard."); task("ears", "warn", "Remise à plus tard.") }
+          }
+          installed = true
+          installing = false
+          $("next").disabled = false
+          $("next").focus()
+        }
+
+        if (api.onSetupProgress) {
+          api.onSetupProgress(function (p) {
+            var li = $("t-" + p.task)
+            if (!li) return
+            if (p.done) { task(p.task, p.done === "ok" ? "ok" : "warn", p.message); return }
+            task(p.task, "run", p.percent != null ? p.message + " " + p.percent + " %" : p.message)
+            var bar = li.querySelector(".bar")
+            if (p.percent != null) { bar.classList.remove("wait"); bar.firstElementChild.style.width = p.percent + "%" }
+            else { bar.classList.add("wait"); bar.firstElementChild.style.width = "" }
+          })
+        }
+
+        /* Navigation */
+        function forward() {
+          var flow = FLOWS[role]
+          if (page === "install" || page === "done") {
+            if ((page === "done" || installed) && api.setupLaunch) { $("next").disabled = true; stopMic(); api.setupLaunch() }
+            return
+          }
+          if (page === "join") { join(); return }
+          if (page === "voice") {
+            var need = engine === "fish" ? "fishKey" : engine === "eleven" ? "elevenKey" : null
+            if (need && !val(need) && !$(need).dataset.known) {
+              var out = document.querySelector('[data-result="' + engine + '"]')
+              out.className = "result bad"
+              out.textContent = "Collez votre clé, ou choisissez la voix standard."
+              $(need).focus()
+              return
+            }
+          }
+          page = flow[flow.indexOf(page) + 1]
+          show()
+        }
+
+        $("next").addEventListener("click", forward)
+        $("back").addEventListener("click", function () {
+          var flow = FLOWS[role]
+          var at = flow.indexOf(page)
+          if (at > 0 && page !== "install" && page !== "done" && !paired) { stopAudio(); page = flow[at - 1]; show() }
+        })
+        $("skip").addEventListener("click", function () {
+          // Passer : on garde ce qui est deja saisi, valeurs par defaut pour le reste.
+          if (engine !== "edge" && !val(engine === "fish" ? "fishKey" : "elevenKey")) pick("engine", "edge")
+          page = "install"
+          show()
+        })
+        $("close").addEventListener("click", function () { window.close() })
+        $("rescan").addEventListener("click", scan)
+        $("manualLink").addEventListener("click", function () { $("manualRow").style.display = "flex"; $("address").focus() })
+        $("code").addEventListener("input", function () {
+          var digits = $("code").value.replace(/\D/g, "").slice(0, 8)
+          $("code").value = digits.length > 4 ? digits.slice(0, 4) + " " + digits.slice(4) : digits
+        })
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" && e.target.tagName !== "BUTTON" && e.target.tagName !== "SELECT") { e.preventDefault(); forward() }
+        })
+
+        function pick(kind, value) {
+          if (kind === "engine") engine = value
+          else if (kind === "role") role = value
+          else brain = value
+          all("[data-" + kind + "]").forEach(function (c) { c.classList.toggle("on", c.dataset[kind] === value) })
+        }
+        all("[data-engine]").forEach(function (c) { c.addEventListener("click", function () { pick("engine", c.dataset.engine) }) })
+        all("[data-brain]").forEach(function (c) { c.addEventListener("click", function () { pick("brain", c.dataset.brain) }) })
+        all("[data-role]").forEach(function (c) { c.addEventListener("click", function () { pick("role", c.dataset.role); show() }) })
+        all("[data-test]").forEach(function (b) {
+          b.addEventListener("click", function (e) { e.stopPropagation(); test(b.dataset.test, b) })
+        })
+        all("[data-url]").forEach(function (a) {
+          a.addEventListener("click", function (e) { e.stopPropagation(); if (api.setupOpen) api.setupOpen(a.dataset.url) })
+        })
+        all("#titles .chip").forEach(function (chip) {
+          chip.addEventListener("click", function () {
+            title = chip.dataset.title
+            all("#titles .chip").forEach(function (c) { c.classList.toggle("on", c === chip) })
+          })
+        })
+
+        function fill(select, items, value, label) {
+          select.innerHTML = ""
+          items.forEach(function (item) {
+            var o = document.createElement("option")
+            o.value = item[value]
+            o.textContent = label(item)
+            select.appendChild(o)
+          })
+        }
+
+        ;(async function () {
+          var init = api.setupInit ? await api.setupInit().catch(function () { return null }) : null
+          var presets = (init && init.presets) || [{ id: "henri", label: "Henri", blurb: "Majordome classique" }]
+          var fish = (init && init.fishVoices) || []
+          fill($("preset"), presets, "id", function (p) { return p.label + " : " + p.blurb.charAt(0).toLowerCase() + p.blurb.slice(1) })
+          fill($("fishModel"), fish, "id", function (v) { return v.label + " : " + v.blurb.charAt(0).toLowerCase() + v.blurb.slice(1) })
+          // La voix grave est celle par defaut de JARVIS.
+          var grave = fish.filter(function (v) { return /grave/i.test(v.label) })[0]
+          if (grave) $("fishModel").value = grave.id
+          if (init && init.name) $("name").value = init.name
+          if (init && init.hasFish) { $("fishKey").placeholder = "Clé déjà enregistrée"; $("fishKey").dataset.known = "1" }
+          if (init && init.hasEleven) { $("elevenKey").placeholder = "Clé déjà enregistrée"; $("elevenKey").dataset.known = "1" }
+          show()
+        })()
+      })()
+    </script>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+{
+  "_lisez_moi": "Copiez ce fichier dans %LOCALAPPDATA%\\Jarvis\\jarvis.config.json et remplissez ce que vous utilisez. Tout est optionnel : laisse vide, JARVIS demarre vierge. Les cles secretes (jetons, cles API) ne vont PAS ici, elles ont leurs propres fichiers.",
+
+  "owner": {
+    "name": "Tony",
+    "title": "monsieur",
+    "email": "vous@exemple.com"
+  },
+
+  "remoteHosts": [
+    {
+      "host": "100.100.100.100",
+      "user": "utilisateur",
+      "method": "ssh",
+      "alias": "BUREAU",
+      "mac": "AA-BB-CC-DD-EE-FF",
+      "camera": "Nom de la webcam"
+    }
+  ],
+
+  "homeAssistant": {
+    "url": "http://192.168.1.50:8123"
+  },
+
+  "core": {
+    "url": "",
+    "lan": ""
+  },
+
+  "machines": {
+    "self": "Mon PC",
+    "names": {
+      "BUREAU": "Le PC du bureau"
+    }
+  }
+}

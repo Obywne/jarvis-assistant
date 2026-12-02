@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400">
+  <defs>
+    <radialGradient id="fond" cx="22%" cy="50%" r="90%">
+      <stop offset="0" stop-color="#0a2233"/>
+      <stop offset="0.55" stop-color="#050f18"/>
+      <stop offset="1" stop-color="#02060a"/>
+    </radialGradient>
+    <radialGradient id="coeur" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.35" stop-color="#b8f4ff"/>
+      <stop offset="1" stop-color="#35e0ff"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#35e0ff" stop-opacity="0.5"/>
+      <stop offset="0.5" stop-color="#35e0ff" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#35e0ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="anneau" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7defff"/>
+      <stop offset="1" stop-color="#1aa7c9"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="400" rx="28" fill="url(#fond)"/>
+  <rect x="1.5" y="1.5" width="1277" height="397" rx="26.5" fill="none" stroke="#35e0ff" stroke-opacity="0.2" stroke-width="3"/>
+
+  <!-- Grille discrete -->
+  <g stroke="#35e0ff" stroke-opacity="0.05" stroke-width="1">
+    <path d="M0 100H1280M0 200H1280M0 300H1280M320 0V400M640 0V400M960 0V400"/>
+  </g>
+
+  <!-- Embleme (meme dessin que l'icone, centre en 256,256, ramene a 0.62) -->
+  <g transform="translate(62 41) scale(0.62)">
+    <circle cx="256" cy="256" r="230" fill="url(#halo)"/>
+    <g fill="none" stroke="url(#anneau)" stroke-width="14" stroke-linecap="round">
+      <path d="M 256 82 A 174 174 0 0 1 406.7 169"/>
+      <path d="M 406.7 343 A 174 174 0 0 1 105.3 343"/>
+      <path d="M 105.3 169 A 174 174 0 0 1 256 82" stroke-opacity="0.55"/>
+    </g>
+    <g stroke="#35e0ff" stroke-opacity="0.75" stroke-width="6" stroke-linecap="round">
+      <line x1="256" y1="46" x2="256" y2="62"/>
+      <line x1="437.9" y1="361" x2="424" y2="353"/>
+      <line x1="74.1" y1="361" x2="88" y2="353"/>
+    </g>
+    <circle cx="256" cy="256" r="124" fill="none" stroke="#35e0ff" stroke-opacity="0.9" stroke-width="22" stroke-dasharray="54.9 10" transform="rotate(-90 256 256)"/>
+    <circle cx="256" cy="256" r="84" fill="none" stroke="#7defff" stroke-opacity="0.6" stroke-width="5"/>
+    <circle cx="256" cy="256" r="58" fill="#35e0ff" fill-opacity="0.18"/>
+    <circle cx="256" cy="256" r="42" fill="url(#coeur)"/>
+  </g>
+
+  <!-- Nom et signature -->
+  <text x="430" y="188" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="92" font-weight="600" letter-spacing="14" fill="#eef9ff">J.A.R.V.I.S.</text>
+  <rect x="434" y="218" width="92" height="4" rx="2" fill="#35e0ff"/>
+  <text x="432" y="268" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="30" fill="#7fd3e6">Votre assistant personnel. Il écoute, il parle, il agit.</text>
+  <text x="432" y="318" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="21" letter-spacing="3" fill="#5f8797">WINDOWS · LIBRE · VOS DONNÉES RESTENT CHEZ VOUS</text>
+</svg>

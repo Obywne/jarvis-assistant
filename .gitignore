@@ -1,0 +1,35 @@
+# Dépendances
+node_modules/
+
+# Build
+out/
+dist/
+release/
+
+# Logs
+*.log
+
+# Secrets et config perso : ne JAMAIS versionner (le .example suffit)
+.env
+icloud.json
+tts.json
+jarvis.config.json
+homeassistant.json
+voice.json
+core.json
+agent.json
+
+# Electron
+*.asar
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# Agent JARVIS : configuration avec cle secrete
+agent/agent-config.json

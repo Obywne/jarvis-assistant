@@ -1,0 +1,532 @@
+/* Atelier : suivi holographique des creations. Animations par transform et opacity uniquement. */
+
+.fg-dock {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.fg-panel {
+  pointer-events: auto;
+  width: min(600px, 50vw);
+  min-width: 380px;
+  background: rgba(3, 10, 16, 0.92);
+  border: 1px solid var(--cyan-dim);
+  box-shadow: 0 0 40px rgba(53, 232, 255, 0.18), inset 0 0 30px rgba(53, 232, 255, 0.05);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+  animation: fg-open 0.55s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+  transform-origin: center;
+}
+
+.fg-panel[data-state="done"] {
+  border-color: var(--cyan);
+}
+.fg-panel[data-state="error"] {
+  border-color: rgba(255, 93, 108, 0.6);
+}
+
+@keyframes fg-open {
+  0% {
+    opacity: 0;
+    transform: scale(0.6, 0.02);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1, 0.02);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.fg-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--cyan-faint);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  position: relative;
+  overflow: hidden;
+}
+.fg-head b {
+  color: var(--cyan);
+  font-weight: 600;
+  flex: 1;
+}
+.fg-head span {
+  color: var(--muted);
+  letter-spacing: 0.12em;
+}
+.fg-head button {
+  background: none;
+  border: 1px solid var(--cyan-faint);
+  color: var(--cyan);
+  width: 24px;
+  height: 22px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+.fg-head button:hover {
+  border-color: var(--cyan);
+}
+.fg-head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 30%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  animation: fg-sweep 3.2s ease-in-out infinite;
+}
+@keyframes fg-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+/* ---------- scene */
+
+.fg-stage {
+  position: relative;
+  height: min(52vh, 520px);
+  margin: 12px 14px 0;
+  background: #010407;
+  overflow: hidden;
+  border: 1px solid var(--cyan-faint);
+}
+
+.fg-src {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.42;
+  filter: saturate(0.25) contrast(1.1);
+}
+
+.fg-gridbg {
+  position: absolute;
+  inset: -48px;
+  background-image:
+    linear-gradient(rgba(53, 232, 255, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(53, 232, 255, 0.1) 1px, transparent 1px);
+  background-size: 24px 24px;
+  will-change: transform;
+  animation: fg-drift 5s linear infinite;
+}
+@keyframes fg-drift {
+  to {
+    transform: translate(24px, 24px);
+  }
+}
+
+.fg-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 26%;
+  background: linear-gradient(to bottom, transparent, rgba(53, 232, 255, 0.22) 80%, #b8faff);
+  box-shadow: 0 2px 18px var(--cyan);
+  will-change: transform;
+  animation: fg-scan 2.6s ease-in-out infinite alternate;
+}
+.fg-panel[data-state="queued"] .fg-scan {
+  animation-duration: 5s;
+  opacity: 0.5;
+}
+@keyframes fg-scan {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(385%);
+  }
+}
+
+.fg-hex {
+  position: absolute;
+  left: 10px;
+  top: 0;
+  bottom: 0;
+  width: 128px;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 9px;
+  line-height: 14px;
+  color: rgba(53, 232, 255, 0.45);
+  -webkit-mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent);
+  mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent);
+}
+.fg-hex div {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  animation: fg-hex 14s linear infinite;
+}
+@keyframes fg-hex {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+.fg-rings {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(62%, 300px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 1;
+  overflow: visible;
+}
+.fg-rings .gold {
+  stroke: var(--gold);
+  stroke-width: 2.5;
+}
+.fg-rings g {
+  transform-origin: 100px 100px;
+  will-change: transform;
+}
+.fg-r1 {
+  animation: fg-rot 9s linear infinite;
+}
+.fg-r2 {
+  animation: fg-rot 14s linear infinite reverse;
+}
+.fg-r3 {
+  animation: fg-rot 22s linear infinite;
+}
+.fg-panel[data-state="running"] .fg-r1 {
+  animation-duration: 2.6s;
+}
+.fg-panel[data-state="running"] .fg-r2 {
+  animation-duration: 5s;
+}
+@keyframes fg-rot {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.fg-pct {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--mono);
+  font-size: 46px;
+  font-weight: 300;
+  color: var(--cyan);
+  text-shadow: 0 0 18px var(--cyan);
+}
+.fg-pct small {
+  font-size: 18px;
+  margin-left: 2px;
+  opacity: 0.7;
+}
+.fg-panel[data-state="error"] .fg-pct {
+  color: var(--red);
+  text-shadow: 0 0 18px var(--red);
+}
+
+.fg-corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 0 solid var(--cyan);
+  animation: fg-lock 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) 0.3s both;
+}
+.fg-corner.tl {
+  left: 8px;
+  top: 8px;
+  border-left-width: 2px;
+  border-top-width: 2px;
+  --dx: -14px;
+  --dy: -14px;
+}
+.fg-corner.tr {
+  right: 8px;
+  top: 8px;
+  border-right-width: 2px;
+  border-top-width: 2px;
+  --dx: 14px;
+  --dy: -14px;
+}
+.fg-corner.bl {
+  left: 8px;
+  bottom: 8px;
+  border-left-width: 2px;
+  border-bottom-width: 2px;
+  --dx: -14px;
+  --dy: 14px;
+}
+.fg-corner.br {
+  right: 8px;
+  bottom: 8px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  --dx: 14px;
+  --dy: 14px;
+}
+@keyframes fg-lock {
+  from {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- resultat : materialisation */
+
+.fg-out {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+.fg-cover {
+  position: absolute;
+  inset: 0;
+  background: #010407;
+  border-top: 2px solid #b8faff;
+  box-shadow: 0 -8px 30px var(--cyan);
+  pointer-events: none;
+  animation: fg-uncover 1.6s cubic-bezier(0.6, 0, 0.3, 1) forwards;
+}
+@keyframes fg-uncover {
+  to {
+    transform: translateY(102%);
+  }
+}
+.fg-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(184, 250, 255, 0.9), rgba(53, 232, 255, 0) 70%);
+  opacity: 0;
+  pointer-events: none;
+  animation: fg-flash 1.2s ease-out 0.3s;
+}
+@keyframes fg-flash {
+  25% {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- textes et commandes */
+
+.fg-label {
+  padding: 12px 14px 0;
+  color: var(--text);
+  font-size: 15px;
+}
+.fg-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 14px 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+}
+.fg-panel[data-state="done"] .fg-line {
+  color: var(--cyan);
+}
+.fg-panel[data-state="error"] .fg-line {
+  color: var(--red);
+}
+.fg-bar {
+  height: 3px;
+  margin: 10px 14px 14px;
+  background: var(--cyan-faint);
+  overflow: hidden;
+}
+.fg-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), #b8faff);
+  transform-origin: left;
+  transition: transform 0.8s ease;
+}
+.fg-panel[data-state="error"] .fg-label {
+  padding-bottom: 14px;
+}
+.fg-actions {
+  display: flex;
+  gap: 8px;
+  padding: 12px 14px 14px;
+}
+.fg-actions button {
+  flex: 1;
+  background: rgba(53, 232, 255, 0.07);
+  border: 1px solid var(--cyan-dim);
+  color: var(--cyan);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  padding: 9px 6px;
+  cursor: pointer;
+  animation: fg-rise 0.4s ease both;
+}
+.fg-actions button:nth-child(2) {
+  animation-delay: 0.08s;
+}
+.fg-actions button:nth-child(3) {
+  animation-delay: 0.16s;
+}
+.fg-actions button:hover {
+  background: rgba(53, 232, 255, 0.16);
+  border-color: var(--cyan);
+}
+@keyframes fg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.fg-chip {
+  position: fixed;
+  right: 24px;
+  bottom: 110px;
+  z-index: 44;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  background: rgba(3, 10, 16, 0.9);
+  border: 1px solid var(--gold-dim);
+  color: var(--gold);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  cursor: pointer;
+  animation: fg-rise 0.4s ease both;
+}
+.fg-chip i {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--gold);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: fg-rot 1s linear infinite;
+}
+
+/* ---------- photo deposee */
+
+.fg-drop {
+  position: fixed;
+  inset: 16px;
+  z-index: 46;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--gold);
+  background: rgba(3, 7, 12, 0.72);
+  pointer-events: none;
+  animation: fg-rise 0.25s ease both;
+}
+.fg-drop span {
+  position: absolute;
+  top: calc(50% + 120px);
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.3em;
+  color: var(--gold);
+}
+.fg-drop-ring {
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  border: 2px solid var(--gold-dim);
+  border-top-color: var(--gold);
+  border-bottom-color: var(--cyan);
+  animation: fg-rot 1.6s linear infinite;
+}
+
+.fg-ask {
+  position: fixed;
+  inset: 0;
+  z-index: 47;
+  display: grid;
+  place-items: center;
+  background: rgba(1, 4, 7, 0.55);
+}
+.fg-ask-panel {
+  width: min(520px, 46vw);
+  min-width: 360px;
+  background: rgba(3, 10, 16, 0.95);
+  border: 1px solid var(--gold-dim);
+  animation: fg-open 0.45s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.fg-ask-panel .fg-head b {
+  color: var(--gold);
+}
+.fg-ask-img {
+  display: block;
+  width: calc(100% - 28px);
+  max-height: 40vh;
+  object-fit: contain;
+  margin: 12px 14px 0;
+  background: #000;
+}
+.fg-ask form {
+  display: flex;
+  gap: 8px;
+  padding: 12px 14px 14px;
+}
+.fg-ask input {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--cyan-dim);
+  color: var(--text);
+  font-size: 14px;
+  padding: 10px 12px;
+  outline: none;
+}
+.fg-ask input:focus {
+  border-color: var(--cyan);
+}
+.fg-ask form button {
+  background: rgba(255, 204, 112, 0.12);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-family: var(--mono);
+  letter-spacing: 0.18em;
+  font-size: 11px;
+  padding: 0 16px;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-dock *,
+  .fg-panel,
+  .fg-chip,
+  .fg-chip i,
+  .fg-drop-ring {
+    animation: none !important;
+  }
+}
