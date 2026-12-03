@@ -60,14 +60,14 @@ Vérifié avec trois profils isolés sur une même machine : le principal donne 
 | Version portable | Les données restent dans le profil Windows de l'utilisateur ; un mode « tout sur la clé USB » reste à faire |
 | Finition de l'exécutable | Icône et métadonnées (demande le Mode développeur Windows pour la compilation, voir ci-dessous) |
 | Appellation | Les consignes disent « monsieur » ; une autre appellation passe par une consigne ajoutée, à généraliser |
-| Multi-PC, réseau | Essai entre deux PC réellement distincts (pare-feu de Windows, recherche par diffusion) : seuls des profils isolés sur une même machine ont été testés |
+| Multi-PC, réseau | Essai entre deux PC réellement distincts : seuls des profils isolés sur une même machine ont été testés. La règle de pare-feu (`src/main/firewall.ts`) est écrite d'après ce constat, mais sa création (demande de Windows) n'a pas été jouée |
 | Appairage | Remplacer les chiffres de contrôle par un échange authentifié par mot de passe (PAKE), pour fermer la dernière fenêtre d'interception active |
-| Multi-PC, plusieurs connecteurs | L'agent vise le dernier PC appairé ; choisir le PC par son nom reste à faire |
-| Multi-PC, gestion | Lister et retirer les postes reliés, changer la clé |
+| Voix | Fenêtre « Ma voix » faite (`src/main/voice-setup.ts`). Reste à jouer un essai avec une vraie clé Fish Audio et une vraie clé ElevenLabs dans le produit |
+| Multi-PC, postes clients | Tous les postes clients partagent une même clé : on ne peut pas en retirer un seul, seulement tout révoquer. Une clé par poste reste à faire |
 | Serveur sans écran | Installateur (Windows et Linux) ; aujourd'hui build manuel |
 | Mises à jour | Écrites (`src/main/updater.ts`), actives dès que les versions sont publiques ; à valider sur une vraie montée de version |
-| Mac et Linux | Connecteur et poste client pour macOS et Linux (aujourd'hui : Windows, et tout appareil par le navigateur). L'agent actuel repose sur PowerShell ; il faut une version par système |
-| Accès à distance | La fenêtre guidée et ses codes QR sont faits (`src/main/access.ts`, `src/main/tailnet.ts`). Restent : jouer l'installation de Tailscale et la connexion de bout en bout sur un PC qui ne l'a pas ; renouvellement de la clé d'accès ; liste et retrait des appareils reliés |
+| Mac et Linux | Le connecteur est fait (`src/connector/unix.ts`, `connector/install.sh`) : appairage et liaison chiffrée vérifiés en le faisant tourner sous Node. **Jamais exécuté sur un vrai Mac ni un vrai Linux** : ouverture d'application, capture d'écran, lecture, service systemd et launchd restent à valider. Poste client (interface complète) pour ces systèmes : à faire |
+| Accès à distance | La fenêtre guidée et ses codes QR sont faits. Reste à jouer l'installation de Tailscale et la connexion de bout en bout sur un PC qui ne l'a pas |
 | Android | Application compagnon |
 | Signature | Certificat de signature de code, pour supprimer l'avertissement SmartScreen |
 

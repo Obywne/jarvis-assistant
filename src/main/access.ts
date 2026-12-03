@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, screen, shell } from "electron"
 import { join } from "node:path"
 import QRCode from "qrcode"
+import { ensureFirewall, firewallOpen, MAIN_ACCESS } from "./firewall"
 import { accessLinks, openLanAccess, refreshTailscaleAccess } from "./mobile"
 import { installTailnet, loginTailnet, tailnetState, type TailnetState } from "./tailnet"
 
@@ -17,6 +18,8 @@ import { installTailnet, loginTailnet, tailnetState, type TailnetState } from ".
 export type AccessState = {
   /** Lien et code QR pour le reseau de la maison ; null tant qu'il n'est pas ouvert. */
   lan: { url: string; qr: string } | null
+  /** Faux si le pare-feu de Windows bloque encore les autres appareils de la maison. */
+  lanReachable: boolean
   tailnet: TailnetState
   /** Lien et code QR par Tailscale, une fois connecte. */
   remote: { url: string; qr: string } | null
@@ -39,6 +42,7 @@ async function accessState(): Promise<AccessState> {
   const links = accessLinks()
   return {
     lan: links.lan ? { url: links.lan, qr: await qr(links.lan) } : null,
+    lanReachable: links.lan || links.tailscale ? await firewallOpen(MAIN_ACCESS).catch(() => false) : false,
     tailnet,
     remote: tailnet.step === "ready" && links.tailscale ? { url: links.tailscale, qr: await qr(links.tailscale) } : null
   }
@@ -51,7 +55,12 @@ function wire() {
   if (wired) return
   wired = true
   ipcMain.handle("jarvis:access:state", () => accessState())
-  ipcMain.handle("jarvis:access:lan", async () => openLanAccess())
+  ipcMain.handle("jarvis:access:lan", async () => {
+    const open = await openLanAccess()
+    // Windows demande ici a l'utilisateur d'autoriser JARVIS (reseaux prives, et appareils Tailscale).
+    await ensureFirewall(MAIN_ACCESS)
+    return open
+  })
   ipcMain.handle("jarvis:access:install", () => installTailnet())
   ipcMain.handle("jarvis:access:login", async () => {
     const url = await loginTailnet()

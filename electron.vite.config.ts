@@ -19,7 +19,9 @@ export default defineConfig({
           index: resolve(__dirname, "src/renderer/index.html"),
           setup: resolve(__dirname, "src/renderer/setup.html"),
           // Fenetre d'accompagnement de l'acces a distance (autonome elle aussi).
-          access: resolve(__dirname, "src/renderer/access.html")
+          access: resolve(__dirname, "src/renderer/access.html"),
+          // Fenetre « Ma voix » : reglage guide de la voix.
+          voice: resolve(__dirname, "src/renderer/voice.html")
         }
       }
     }

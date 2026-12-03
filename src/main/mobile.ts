@@ -134,6 +134,17 @@ export async function openLanAccess(): Promise<boolean> {
 }
 
 /**
+ * Renouvelle la cle d'acces : tous les postes clients et tous les liens de
+ * navigateur deja distribues cessent de marcher sur-le-champ. Les connecteurs
+ * (qui ont leur propre cle) ne sont pas concernes. Faux si le serveur est arrete.
+ */
+export async function renewAccessKey(): Promise<boolean> {
+  if (!knownServer) return false
+  await knownServer.renewKey()
+  return true
+}
+
+/**
  * Tailscale vient d'apparaitre sur ce PC (installe ou connecte apres le
  * demarrage de JARVIS) : on se met a l'ecouter, sans redemarrer.
  */
@@ -767,6 +778,27 @@ export class MobileServer {
     return currentUrl
   }
 
+  /** Voir renewAccessKey. */
+  async renewKey(): Promise<void> {
+    const token = randomBytes(16).toString("hex")
+    let stored: Record<string, unknown> = {}
+    try {
+      stored = JSON.parse((await readFile(CONFIG, "utf8")).replace(/^\uFEFF/, ""))
+    } catch {
+      /* fichier absent : recree ci-dessous */
+    }
+    await mkdir(DIR, { recursive: true })
+    await writeFile(CONFIG, JSON.stringify({ ...stored, token }, null, 2), "utf8")
+    this.token = token
+    if (currentUrl) currentUrl = currentUrl.replace(/k=.*$/, `k=${token}`)
+    // Les liaisons ouvertes avec l'ancienne cle sont coupees tout de suite.
+    this.server?.closeAllConnections()
+    this.secure?.closeAllConnections()
+    this.clients.clear()
+    // Les postes clients devront etre appaires de nouveau.
+    patchConfig({ devices: cfg().devices.filter((d) => d.role !== "client") })
+  }
+
   /** Voir refreshTailscaleAccess. */
   async listenTailscale(): Promise<void> {
     if (this.server || process.env.JARVIS_BIND) return
@@ -930,6 +962,11 @@ export class MobileServer {
       if (verdict === "wrong") return answer(403, { ok: false, error: "Code incorrect." })
       const name = String(asked.name ?? "PC").replace(/[^\p{L}\p{N} _-]/gu, "").slice(0, 30) || "PC"
       const address = (req.socket.remoteAddress ?? "").replace(/^::ffff:/, "")
+      // On retient le poste, pour pouvoir le lister et le retirer.
+      const role = asked.role === "connector" ? ("connector" as const) : ("client" as const)
+      patchConfig({
+        devices: [...cfg().devices.filter((d) => !(d.name.toLowerCase() === name.toLowerCase() && d.role === role)), { name, role, address, pairedAt: new Date().toISOString() }]
+      })
       if (asked.role === "connector") {
         const { registerConnector } = await import("./remote")
         const cert = typeof asked.cert === "string" && asked.cert.includes("BEGIN CERTIFICATE") ? asked.cert : undefined

@@ -3,6 +3,11 @@ import type { JarvisEvent } from "../shared/types"
 
 const api = {
   send: (text: string) => ipcRenderer.invoke("jarvis:send", text),
+  // Fenetre « Ma voix ».
+  voiceWinState: () => ipcRenderer.invoke("jarvis:voicewin:state"),
+  voiceWinTry: (voice: unknown) => ipcRenderer.invoke("jarvis:voicewin:try", voice),
+  voiceWinEleven: (key?: string) => ipcRenderer.invoke("jarvis:voicewin:eleven", key),
+  voiceWinOpen: (url: string) => ipcRenderer.invoke("jarvis:voicewin:open", url),
   // Fenetre d'acces a distance.
   accessState: () => ipcRenderer.invoke("jarvis:access:state"),
   accessLan: () => ipcRenderer.invoke("jarvis:access:lan"),

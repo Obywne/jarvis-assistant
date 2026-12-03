@@ -169,6 +169,18 @@ export const SKILLS: Skill[] = [
     ]
   },
   {
+    id: "voix",
+    label: "MA VOIX",
+    glyph: "♪",
+    summary: "Régler la voix de JARVIS : sa voix grave (clé Fish Audio gratuite), une voix standard sans compte, ou ElevenLabs.",
+    state: "ready",
+    examples: ["Jarvis, règle ta voix", "Jarvis, je veux ta vraie voix", "Jarvis, aide-moi à installer ta voix"],
+    recipes: [
+      '& "<UI_CLI>" voix  -- ouvre la fenetre « Ma voix » : elle guide pas a pas (creer le compte et la cle, la coller, essayer) et applique la voix choisie',
+      "Si monsieur demande comment avoir la vraie voix de JARVIS, ou parle de Fish Audio ou d'ElevenLabs, ouvre cette fenetre."
+    ]
+  },
+  {
     id: "acces",
     label: "ACCÈS À DISTANCE",
     glyph: "⌁",
@@ -200,10 +212,15 @@ export const SKILLS: Skill[] = [
     glyph: "⇆",
     summary: "Relier un autre PC : un écran supplémentaire pour JARVIS, ou un PC à piloter (connecteur). Par un code à huit chiffres.",
     state: "ready",
-    examples: ["Jarvis, appaire un appareil", "Jarvis, je veux relier un autre PC"],
+    examples: ["Jarvis, appaire un appareil", "Jarvis, quels postes sont reliés ?", "Jarvis, renouvelle la clé d'accès"],
     recipes: [
+      '& "<UI_CLI>" appareils  -- liste les postes relies (clients, connecteurs) et le PC pilote par defaut',
+      '& "<UI_CLI>" appareils utilise "NOM"  -- choisit le PC pilote par defaut quand il y a plusieurs connecteurs',
+      '& "<UI_CLI>" appareils retire "NOM"  -- oublie un connecteur',
+      '& "<UI_CLI>" appareils nouvelle-cle  -- revoque d\'un coup tous les postes clients et tous les liens de navigateur (demander confirmation a monsieur avant)',
       '& "<UI_CLI>" appairage  -- ouvre un appairage : affiche un code a huit chiffres valable dix minutes, a taper sur le PC a relier',
       "Le PC a relier lance JARVIS et choisit « Rejoindre un JARVIS existant » (ecran, micro et voix de ce JARVIS) ou « Connecteur » (PC a piloter, sans ecran JARVIS).",
+      "Un Mac ou un Linux se relie comme connecteur par une commande dans son terminal (voir le README, section Mac et Linux) : il demande le meme code.",
       "Un PC relie par connecteur se pilote avec les commandes remote launch, remote test, la capture de son ecran et les commandes de lecture ; pas de commande PowerShell."
     ]
   },

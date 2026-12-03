@@ -1,0 +1,2 @@
+# Les scripts shell gardent leurs fins de ligne Unix, quel que soit le poste.
+*.sh text eol=lf

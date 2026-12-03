@@ -48,7 +48,18 @@ export type ConfigRemoteHost = {
  */
 export type JarvisRole = "main" | "client" | "connector"
 
+/** Un poste relie a ce JARVIS par appairage. */
+export type PairedDevice = {
+  name: string
+  role: "client" | "connector"
+  address: string
+  /** Date de l'appairage (ISO). */
+  pairedAt: string
+}
+
 export type JarvisConfig = {
+  /** Postes relies a ce JARVIS par appairage (pour les lister et les retirer). */
+  devices: PairedDevice[]
   /** Role de ce poste. Defaut : "main". */
   role: JarvisRole
   /** Reseau entre les postes. */
@@ -96,6 +107,7 @@ export type JarvisConfig = {
 
 /** Installation vierge : aucun reglage personnel. */
 export const BLANK_CONFIG: JarvisConfig = {
+  devices: [],
   role: "main",
   network: { lan: false },
   owner: { name: "", title: "monsieur", email: "" },
@@ -114,6 +126,7 @@ export function configPath(): string {
 /** Fusion peu profonde, cle par cle, des reglages lus par-dessus les defauts. */
 function merge(base: JarvisConfig, over: Partial<JarvisConfig>): JarvisConfig {
   return {
+    devices: Array.isArray(over.devices) ? over.devices : base.devices,
     role: over.role === "client" || over.role === "connector" || over.role === "main" ? over.role : base.role,
     network: { ...base.network, ...(over.network ?? {}) },
     owner: { ...base.owner, ...(over.owner ?? {}) },

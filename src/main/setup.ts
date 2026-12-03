@@ -4,13 +4,14 @@ import { mkdir, rm, writeFile } from "node:fs/promises"
 import { homedir, userInfo } from "node:os"
 import { join } from "node:path"
 import { configExists, patchConfig } from "../core/config"
-import type { VoiceEngine, VoicePatch } from "../shared/types"
 import { BRAIN_ARCHIVE, BRAIN_ARCHIVE_BYTES, ensureBrainInstalled } from "./brain"
 import { installConnector } from "./connector"
+import { CONNECTOR_ACCESS, ensureFirewall } from "./firewall"
 import { discoverMains, pairWith } from "./pairing"
 import { identity } from "./tls"
 import { earsReady, ensureEars, frenchRecognizer } from "./prereq"
-import { setVoiceSettings, testVoice, voiceState } from "./tts"
+import { setVoiceSettings, voiceState } from "./tts"
+import { tryVoice, voicePatch, type VoiceChoice } from "./voice-setup"
 
 /**
  * Premiere mise en route. Tant que l'utilisateur n'a pas termine (ou passe)
@@ -20,15 +21,7 @@ import { setVoiceSettings, testVoice, voiceState } from "./tts"
  * relance l'application en mode normal.
  */
 
-export type SetupVoice = {
-  engine?: VoiceEngine
-  /** Profil de la voix standard (Edge). */
-  preset?: string
-  fishKey?: string
-  /** Identifiant de la voix Fish choisie. */
-  fishModel?: string
-  elevenKey?: string
-}
+export type SetupVoice = VoiceChoice
 
 export type SetupPayload = {
   name?: string
@@ -61,18 +54,6 @@ export async function clearClaudePending(): Promise<void> {
 
 const text = (value: unknown) => String(value ?? "").trim()
 
-/** Reglages de voix de l'assistant, traduits pour le moteur de voix. */
-function voicePatch(voice: SetupVoice | undefined): VoicePatch {
-  const engine: VoiceEngine = voice?.engine === "fish" || voice?.engine === "eleven" ? voice.engine : "edge"
-  const patch: VoicePatch = { engine }
-  if (text(voice?.preset)) patch.preset = text(voice?.preset)
-  // Une cle vide ne doit pas effacer une cle deja enregistree : on ne l'envoie pas.
-  if (text(voice?.fishKey)) patch.fishKey = text(voice?.fishKey)
-  if (text(voice?.fishModel)) patch.fishModel = text(voice?.fishModel)
-  if (text(voice?.elevenKey)) patch.elevenKey = text(voice?.elevenKey)
-  return patch
-}
-
 /** Ecrit la config et les reglages saisis dans l'assistant. */
 async function applySetup(payload: SetupPayload): Promise<void> {
   const name = text(payload.name)
@@ -99,8 +80,6 @@ function suggestedName(): string {
     return ""
   }
 }
-
-const SAMPLE = "Bonjour. Tous les systèmes sont opérationnels. À votre service."
 
 /**
  * Ouvre l'assistant. La promesse se resout quand l'utilisateur lance JARVIS ;
@@ -159,26 +138,9 @@ export function runSetup(preloadPath: string, load: (win: BrowserWindow) => void
       return { name: suggestedName(), presets: state.presets, fishVoices: state.fishVoices, hasFish: state.hasFish, hasEleven: state.hasEleven }
     })
 
-    // Essai d'une voix : on enregistre les reglages proposes, puis on synthetise
-    // une phrase avec CE moteur, sans repli, pour dire franchement si la cle marche.
-    ipcMain.handle("jarvis:setup:voiceTest", async (_event, voice: SetupVoice) => {
-      const patch = voicePatch(voice)
-      const engine = patch.engine as VoiceEngine
-      if (engine === "fish" && !patch.fishKey && !(await voiceState()).hasFish) return { ok: false, error: "Collez d'abord votre clé Fish Audio." }
-      if (engine === "eleven" && !patch.elevenKey && !(await voiceState()).hasEleven) return { ok: false, error: "Collez d'abord votre clé ElevenLabs." }
-      await setVoiceSettings(patch)
-      const audio = await testVoice(engine, SAMPLE)
-      if (audio) return { ok: true, audio }
-      return {
-        ok: false,
-        error:
-          engine === "edge"
-            ? "Voix indisponible pour le moment : vérifiez la connexion internet."
-            : "Clé refusée, ou service injoignable. Vérifiez la clé et la connexion internet."
-      }
-    })
+    // Essai d'une voix : pour de bon, avec le moteur choisi et sans repli (voir voice-setup.ts).
+    ipcMain.handle("jarvis:setup:voiceTest", (_event, voice: SetupVoice) => tryVoice(voice))
 
-    // Les liens d'aide (obtenir une cle) s'ouvrent dans le navigateur.
     // Seules exceptions : deux pages des reglages de Windows (micro, langue).
     const SETTINGS = ["ms-settings:privacy-microphone", "ms-settings:regionlanguage", "ms-settings:sound"]
     ipcMain.handle("jarvis:setup:open", async (_event, url: string) => {
@@ -206,6 +168,10 @@ export function runSetup(preloadPath: string, load: (win: BrowserWindow) => void
         if (!answer.agentToken) return { ok: false, error: "Le JARVIS principal n'a pas remis la clé du connecteur. Mettez-le à jour." }
         await installConnector(answer.agentToken, own!)
         patchConfig({ role: "connector", network: { lan: true } })
+        // Le principal doit pouvoir joindre l'agent de ce PC : Windows demande l'autorisation.
+        const reachable = await ensureFirewall(CONNECTOR_ACCESS)
+        saved = true
+        return { ok: true, name: answer.name, reachable }
       } else {
         if (!answer.token) return { ok: false, error: "Le JARVIS principal n'a pas remis de clé. Mettez-le à jour." }
         // Poste client : l'adresse du principal et sa cle (voir core-link.ts).

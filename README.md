@@ -6,7 +6,7 @@
 
 Assistant personnel vocal pour Windows : une interface holographique plein écran, une voix de majordome, et un cerveau qui agit réellement sur le PC (applications, fichiers, rappels, domotique).
 
-> **État du projet : version 0.3.1, pré-version.** L'application s'installe, se configure et répond sur un PC vierge. Voir la [feuille de route](docs/ROADMAP.md) pour ce qui est vérifié et ce qui reste à faire.
+> **État du projet : version 0.4.0, pré-version.** L'application s'installe, se configure et répond sur un PC vierge. Voir la [feuille de route](docs/ROADMAP.md) pour ce qui est vérifié et ce qui reste à faire.
 
 ## Ce que fait JARVIS
 
@@ -60,9 +60,33 @@ Le même installateur sert aux trois rôles. Le choix se fait sur le premier éc
 
 Aucun fichier, aucune clé, aucune adresse à manipuler. Si la recherche automatique échoue (réseau qui filtre la diffusion), l'adresse du JARVIS principal est affichée avec le code et peut être saisie à la main.
 
+### Mac et Linux
+
+Un Mac ou un PC Linux se relie comme connecteur, y compris un serveur sans écran. Dans son terminal :
+
+```sh
+curl -fsSL https://github.com/Obywne/jarvis-assistant/releases/latest/download/install.sh | sh
+```
+
+Le script n'utilise pas les droits administrateur. Il installe le connecteur dans `~/.jarvis-connector` (et Node, s'il manque), trouve votre JARVIS principal, vous demande le code d'appairage, puis fait démarrer le connecteur avec votre session. Chaque fichier téléchargé est comparé à son empreinte.
+
+JARVIS peut alors y ouvrir une application, un fichier ou une page, voir l'écran, piloter la lecture et le volume, et lire l'état de la machine. Pour le retirer : `~/.jarvis-connector/jarvis-connector uninstall`.
+
+Pour parler à JARVIS depuis un Mac ou un Linux, passez par le navigateur (voir « Accès à distance ») : l'interface complète n'existe pour l'instant que sous Windows.
+
+### Gérer les postes reliés
+
+| Vous dites | Effet |
+|---|---|
+| « Jarvis, quels postes sont reliés ? » | La liste : postes clients, connecteurs, et celui qu'il pilote par défaut |
+| « Jarvis, pilote le poste … » | Choisit le connecteur visé quand il y en a plusieurs |
+| « Jarvis, retire le poste … » | Oublie un connecteur |
+| « Jarvis, renouvelle la clé d'accès » | Révoque d'un coup tous les postes clients et tous les liens de navigateur déjà donnés |
+
 ### Réseau et sécurité
 
-- Par défaut, JARVIS n'écoute que sur [Tailscale](https://tailscale.com) s'il est installé, sinon sur rien. Il ne s'ouvre au réseau local qu'au premier appairage. Windows peut alors demander d'autoriser JARVIS dans le pare-feu.
+- Par défaut, JARVIS n'écoute que sur [Tailscale](https://tailscale.com) s'il est installé, sinon sur rien. Il ne s'ouvre au réseau local qu'au premier appairage.
+- **Pare-feu de Windows.** Sans autorisation, Windows bloque en silence les autres appareils. Au moment d'ouvrir un accès, JARVIS demande donc à Windows de l'autoriser (vous confirmez). La règle est la plus étroite possible : ce programme seul, ses seuls ports, vos réseaux privés et vos appareils Tailscale, jamais un Wi-Fi public.
 - **Tout est chiffré sur le réseau local.** Chaque poste a son certificat ; à l'appairage, l'autre poste le retient et n'accepte plus que lui. Quelqu'un sur le même Wi-Fi ne peut ni lire les échanges, ni se faire passer pour votre JARVIS.
 - Le code ne sert qu'une fois et s'annule après cinq erreurs. Ses deux derniers chiffres sont liés au certificat du JARVIS principal : le poste qui rejoint les vérifie avant d'envoyer quoi que ce soit. Le JARVIS principal ne répond aux recherches que pendant qu'un code est en cours.
 - Un connecteur ne reçoit que la clé de son propre agent, jamais la clé de contrôle du JARVIS principal. Il n'exécute pas de commandes arbitraires : seulement des actions précises.
@@ -102,13 +126,13 @@ Pour relier un abonnement Claude : cochez la case dans l'assistant de démarrage
 
 ## La voix
 
-| Moteur | Ce qu'il faut | Résultat |
+| Voix | Ce qu'il faut | Résultat |
 |---|---|---|
-| **Edge Neural** (par défaut) | Rien | Voix française Microsoft, gratuite |
-| **Fish Audio** | Une clé gratuite | La voix de JARVIS |
-| **ElevenLabs** | Une clé | Voix cinématographiques |
+| **La voix de JARVIS** (recommandée) | Une clé Fish Audio, gratuite | Sa voix française, grave et posée, avec son réglage : débit lent, timbre descendu, légère réverbération |
+| **Voix standard** | Rien | Voix françaises Microsoft. « Henri Grave » est la plus proche |
+| **ElevenLabs** | Une clé ElevenLabs | Voix très naturelles, à choisir parmi celles de votre compte |
 
-Les clés se saisissent dans l'assistant de démarrage ou dans le panneau « Voix » de l'application.
+La voix de JARVIS est proposée en premier dans l'assistant de démarrage. À tout moment, dites « Jarvis, règle ta voix » : une fenêtre vous guide pas à pas (créer le compte, créer la clé, la coller), puis l'essaie pour de bon. Si la clé est refusée, elle vous le dit franchement au lieu de basculer en silence sur une autre voix, et rien n'est changé.
 
 ## Vos données restent chez vous
 
@@ -134,7 +158,8 @@ npm install
 npm run dev        # lance l'application en mode développement
 npm run typecheck  # vérifie les types
 npm run build      # compile dans out/
-npm run dist       # produit l'installateur dans release/
+npm run dist            # produit l'installateur dans release/
+npm run build:connector # produit le connecteur macOS et Linux dans out/connector/
 ```
 
 ### Organisation du code
@@ -146,7 +171,8 @@ npm run dist       # produit l'installateur dans release/
 | `src/preload` | Pont sécurisé entre l'interface et le processus principal |
 | `src/core` | Configuration, et cœur sans écran pour un usage serveur |
 | `src/shared` | Types et catalogue des compétences |
-| `agent` | L'agent du rôle « connecteur », embarqué dans l'application |
+| `agent` | L'agent du rôle « connecteur » sous Windows, embarqué dans l'application |
+| `src/connector`, `connector` | Le connecteur pour macOS et Linux, et son script d'installation |
 
 Les points d'entrée à connaître :
 

@@ -59,6 +59,29 @@ export function addHost(host: RemoteHost): void {
   hosts.push(host)
 }
 
+const persistHosts = () =>
+  patchConfig({ remoteHosts: hosts.map((h) => ({ host: h.host, user: h.user, method: h.method, alias: h.alias, mac: h.mac, camera: h.camera, cert: h.cert })) })
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+/** Fait de ce PC celui que JARVIS pilote par defaut (capture, lecture, ouverture). Faux s'il est inconnu. */
+export function useHost(alias: string): boolean {
+  const found = hosts.find((h) => sameName(h.alias, alias))
+  if (!found) return false
+  hosts = [found, ...hosts.filter((h) => h !== found)]
+  persistHosts()
+  return true
+}
+
+/** Oublie un PC distant. Faux s'il est inconnu. */
+export function removeHost(alias: string): boolean {
+  const before = hosts.length
+  hosts = hosts.filter((h) => !sameName(h.alias, alias))
+  if (hosts.length === before) return false
+  persistHosts()
+  return true
+}
+
 /** Message pour ce qui demande SSH sur un PC relie par simple connecteur. */
 const CONNECTOR_ONLY =
   "Ce PC est relie par le connecteur JARVIS : je peux y ouvrir une application, voir son ecran, piloter la lecture et lire son etat, mais pas y lancer de commande."

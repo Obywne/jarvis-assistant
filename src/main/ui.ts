@@ -1242,6 +1242,67 @@ export class UiBridge {
         return
       }
 
+      // Reglage guide de la voix : la voix de JARVIS (cle Fish Audio gratuite), la voix standard, ElevenLabs.
+      case "voix":
+      case "voice": {
+        if (process.platform !== "win32") return done(400, "Le reglage guide de la voix se fait sur un PC ou JARVIS s'affiche.")
+        const { openVoiceWindow } = await import("./voice-setup")
+        openVoiceWindow()
+        return done(200, "Fenetre « Ma voix » ouverte a l'ecran : elle guide monsieur pour activer la voix de JARVIS (creer la cle gratuite, la coller, l'essayer) ou en choisir une autre. Dis-lui simplement de suivre la fenetre.")
+      }
+
+      // Postes relies a ce JARVIS : les lister, en retirer un, choisir le connecteur pilote, tout revoquer.
+      case "appareils":
+      case "postes": {
+        const { cfg, patchConfig } = await import("../core/config")
+        const { getHosts, removeHost, useHost } = await import("./remote")
+        const sub = (args[0] ?? "").toLowerCase()
+        const name = args.slice(1).join(" ").trim()
+
+        if (sub === "nouvelle-cle" || sub === "revoque" || sub === "révoque") {
+          const { renewAccessKey } = await import("./mobile")
+          if (!(await renewAccessKey())) return done(500, "Renouvellement impossible : l'acces des appareils n'est pas actif.")
+          return done(200, "Cle d'acces renouvelee : tous les postes clients et tous les liens de navigateur deja donnes sont revoques. Il faudra les appairer de nouveau, et redemander l'acces a distance pour obtenir les nouveaux codes. Les connecteurs restent relies.")
+        }
+        if ((sub === "utilise" || sub === "use") && name) {
+          return useHost(name) ? done(200, `${name} est maintenant le PC que je pilote par defaut.`) : done(404, `Aucun PC relie ne s'appelle ${name}.`)
+        }
+        if ((sub === "retire" || sub === "oublie" || sub === "supprime") && name) {
+          const same = (a: string) => a.toLowerCase() === name.toLowerCase()
+          const known = cfg().devices.find((d) => same(d.name))
+          const wasHost = removeHost(name)
+          if (wasHost || known?.role === "connector") {
+            patchConfig({ devices: cfg().devices.filter((d) => !(same(d.name) && d.role === "connector")) })
+            return done(200, `${name} est retire : je ne le pilote plus. Sur ce PC, le connecteur peut etre quitte ou desinstalle.`)
+          }
+          if (known?.role === "client") {
+            return done(200, `${name} est un poste client : tous les clients partagent la meme cle, je ne peux donc pas en retirer un seul. Pour couper son acces, il faut renouveler la cle (appareils nouvelle-cle), ce qui revoque tous les clients et tous les liens de navigateur.`)
+          }
+          return done(404, `Aucun poste relie ne s'appelle ${name}.`)
+        }
+
+        const devices = cfg().devices
+        const hosts = getHosts()
+        const rows = [
+          ...devices.map((d) => [d.name, d.role === "connector" ? "Connecteur" : "Poste client", d.address, new Date(d.pairedAt).toLocaleDateString("fr-FR")]),
+          // PC distants declares a la main (SSH), hors appairage.
+          ...hosts.filter((h) => !devices.some((d) => d.role === "connector" && d.name.toLowerCase() === h.alias.toLowerCase())).map((h) => [h.alias, h.method === "agent" ? "Connecteur" : "PC distant (SSH)", h.host, "-"])
+        ]
+        if (!rows.length) return done(200, "Aucun poste relie pour l'instant. Pour en relier un : appairage.")
+        this.emit({
+          type: "panel_show",
+          panel: {
+            title: "POSTES RELIÉS",
+            subtitle: hosts[0] ? `PC piloté par défaut : ${hosts[0].alias}` : undefined,
+            blocks: [
+              { type: "table", head: ["NOM", "RÔLE", "ADRESSE", "RELIÉ LE"], rows },
+              { type: "text", text: "Retirer un connecteur : « retire le poste … ». Couper tous les postes clients et tous les liens de navigateur : « renouvelle la clé d'accès ».", dim: true }
+            ]
+          }
+        })
+        return done(200, `${rows.length} poste${rows.length > 1 ? "s" : ""} relie${rows.length > 1 ? "s" : ""} : ${rows.map((r) => `${r[0]} (${r[1]})`).join(", ")}. Liste affichee a l'ecran.`)
+      }
+
       // Mise a jour de JARVIS : ou elle en est, la verifier, l'installer tout de suite.
       case "maj":
       case "update": {
@@ -1264,6 +1325,9 @@ export class UiBridge {
         const { lanAddress, openLanAccess } = await import("./mobile")
         const { startPairing } = await import("./pairing")
         if (!(await openLanAccess())) return done(500, "Impossible d'ouvrir l'ecoute sur le reseau : le port 8779 est peut-etre pris, ou le pare-feu de Windows a refuse.")
+        // Sans regle de pare-feu, Windows bloquerait en silence les autres postes : on la demande ici.
+        const { ensureFirewall, MAIN_ACCESS } = await import("./firewall")
+        const reachable = await ensureFirewall(MAIN_ACCESS)
         const { identity } = await import("./tls")
         const { code, minutes } = startPairing((await identity()).fingerprint)
         const spaced = code.slice(0, 4) + " " + code.slice(4)
@@ -1276,11 +1340,14 @@ export class UiBridge {
             blocks: [
               { type: "text", text: spaced },
               { type: "text", text: "Sur l'autre PC : lancez JARVIS, choisissez « Rejoindre un JARVIS existant » ou « Connecteur », puis tapez ce code.", dim: true },
-              ...(address ? [{ type: "text" as const, text: `S'il ne me trouve pas tout seul, mon adresse est ${address}.`, dim: true }] : [])
+              ...(address ? [{ type: "text" as const, text: `S'il ne me trouve pas tout seul, mon adresse est ${address}.`, dim: true }] : []),
+              ...(reachable
+                ? []
+                : [{ type: "quote" as const, text: "Windows n'a pas autorisé JARVIS sur le réseau : les autres PC ne pourront pas me joindre. Redemandez un appairage et acceptez la demande de Windows." }])
             ]
           }
         })
-        return done(200, `Code d'appairage : ${spaced}, valable ${minutes} minutes, affiche a l'ecran. Sur l'autre PC, monsieur lance JARVIS et choisit de rejoindre un JARVIS existant.${address ? " Adresse de ce poste : " + address + "." : ""}`)
+        return done(200, `Code d'appairage : ${spaced}, valable ${minutes} minutes, affiche a l'ecran. Sur l'autre PC, monsieur lance JARVIS et choisit de rejoindre un JARVIS existant.${address ? " Adresse de ce poste : " + address + "." : ""}${reachable ? "" : " ATTENTION : Windows n'a pas autorise JARVIS dans le pare-feu, les autres PC ne pourront pas le joindre ; il faut redemander l'appairage et accepter la demande de Windows."}`)
       }
 
       // Abonnement Claude : le relier au cerveau (facultatif, JARVIS repond sans lui).

@@ -271,26 +271,15 @@
       <!-- 2. La voix -->
       <section class="page" data-page="voice">
         <h1>Ma voix</h1>
-        <p class="sub">Choisissez comment je vous parle. Vous pouvez écouter chaque voix avant de décider.</p>
+        <p class="sub">Choisissez comment je vous parle. Vous pouvez écouter chaque voix avant de décider, et y revenir plus tard en disant « Jarvis, règle ta voix ».</p>
 
-        <div class="card on" data-engine="edge">
-          <div class="head"><span class="radio"></span><b>Voix standard</b><span class="tag">Gratuite, rien à faire</span></div>
-          <p class="desc">Une voix française claire et posée. Fonctionne tout de suite.</p>
-          <div class="more">
-            <div class="row">
-              <select id="preset"></select>
-              <button type="button" class="btn small" data-test="edge">&#9654; Écouter</button>
-            </div>
-          </div>
-          <div class="result" data-result="edge"></div>
-        </div>
-
-        <div class="card" data-engine="fish">
-          <div class="head"><span class="radio"></span><b>La voix de JARVIS</b><span class="tag">Clé gratuite</span></div>
-          <p class="desc">Une voix grave de majordome, par Fish Audio. Il suffit d'une clé gratuite.</p>
+        <div class="card on" data-engine="fish">
+          <div class="head"><span class="radio"></span><b>La voix de JARVIS</b><span class="tag">Recommandée · clé gratuite</span></div>
+          <p class="desc">Ma vraie voix : française, grave et posée. Elle passe par Fish Audio, il suffit d'une clé gratuite (deux minutes).</p>
           <div class="more">
             <ol class="how">
-              <li><a class="link" data-url="https://fish.audio/app/api-keys/">Ouvrir Fish Audio</a>, créer un compte gratuit, puis une clé API.</li>
+              <li><a class="link" data-url="https://fish.audio/app/api-keys/">Ouvrir Fish Audio</a> et créer un compte gratuit (un compte Google suffit).</li>
+              <li>Sur la page des clés, créer une clé et la copier.</li>
               <li>Coller la clé ci-dessous.</li>
             </ol>
             <div class="row" style="margin-bottom: 9px">
@@ -302,6 +291,18 @@
             </div>
           </div>
           <div class="result" data-result="fish"></div>
+        </div>
+
+        <div class="card" data-engine="edge">
+          <div class="head"><span class="radio"></span><b>Voix standard</b><span class="tag">Gratuite, rien à faire</span></div>
+          <p class="desc">Une voix française Microsoft, sans compte ni clé. Fonctionne tout de suite.</p>
+          <div class="more">
+            <div class="row">
+              <select id="preset"></select>
+              <button type="button" class="btn small" data-test="edge">&#9654; Écouter</button>
+            </div>
+          </div>
+          <div class="result" data-result="edge"></div>
         </div>
 
         <div class="card" data-engine="eleven">
@@ -388,7 +389,7 @@
         var page = "role"
         var paired = false
         var title = "monsieur"
-        var engine = "edge"
+        var engine = "fish"
         var brain = "free"
         var installed = false
         var installing = false
@@ -486,7 +487,12 @@
             return
           }
           paired = true
-          if (role === "connector") $("doneSub").textContent = "Votre JARVIS (" + res.name + ") peut maintenant le piloter."
+          if (role === "connector") {
+            $("doneSub").textContent = res.reachable === false
+              ? "Appairage fait, mais Windows n'a pas autorisé JARVIS sur le réseau : votre JARVIS (" + res.name + ") ne pourra pas joindre ce PC. Relancez l'appairage et acceptez la demande de Windows."
+              : "Votre JARVIS (" + res.name + ") peut maintenant le piloter."
+            if (res.reachable === false) $("doneSub").style.color = "#ffd596"
+          }
           page = role === "connector" ? "done" : "install"
           show()
         }
@@ -706,6 +712,8 @@
           // La voix grave est celle par defaut de JARVIS.
           var grave = fish.filter(function (v) { return /grave/i.test(v.label) })[0]
           if (grave) $("fishModel").value = grave.id
+          // Sans cle, la voix standard la plus proche de la mienne est « Henri Grave ».
+          if (presets.some(function (p) { return p.id === "grave" })) $("preset").value = "grave"
           if (init && init.name) $("name").value = init.name
           if (init && init.hasFish) { $("fishKey").placeholder = "Clé déjà enregistrée"; $("fishKey").dataset.known = "1" }
           if (init && init.hasEleven) { $("elevenKey").placeholder = "Clé déjà enregistrée"; $("elevenKey").dataset.known = "1" }
