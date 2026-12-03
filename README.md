@@ -6,7 +6,7 @@
 
 Assistant personnel vocal pour Windows : une interface holographique plein écran, une voix de majordome, et un cerveau qui agit réellement sur le PC (applications, fichiers, rappels, domotique).
 
-> **État du projet : version 0.4.0, pré-version.** L'application s'installe, se configure et répond sur un PC vierge. Voir la [feuille de route](docs/ROADMAP.md) pour ce qui est vérifié et ce qui reste à faire.
+> **État du projet : version 0.4.1, pré-version.** L'application s'installe, se configure et répond sur un PC vierge. Voir la [feuille de route](docs/ROADMAP.md) pour ce qui est vérifié et ce qui reste à faire.
 
 ## Ce que fait JARVIS
 
@@ -86,7 +86,7 @@ Pour parler à JARVIS depuis un Mac ou un Linux, passez par le navigateur (voir 
 ### Réseau et sécurité
 
 - Par défaut, JARVIS n'écoute que sur [Tailscale](https://tailscale.com) s'il est installé, sinon sur rien. Il ne s'ouvre au réseau local qu'au premier appairage.
-- **Pare-feu de Windows.** Sans autorisation, Windows bloque en silence les autres appareils. Au moment d'ouvrir un accès, JARVIS demande donc à Windows de l'autoriser (vous confirmez). La règle est la plus étroite possible : ce programme seul, ses seuls ports, vos réseaux privés et vos appareils Tailscale, jamais un Wi-Fi public.
+- **Pare-feu de Windows.** Sans autorisation, Windows bloque en silence les autres appareils. Au moment d'ouvrir un accès, JARVIS demande donc à Windows de l'autoriser (vous confirmez). La règle est la plus étroite possible : ce programme seul, ses seuls ports, et seulement les appareils du même réseau local ou de votre Tailscale. Elle n'ouvre rien vers internet.
 - **Tout est chiffré sur le réseau local.** Chaque poste a son certificat ; à l'appairage, l'autre poste le retient et n'accepte plus que lui. Quelqu'un sur le même Wi-Fi ne peut ni lire les échanges, ni se faire passer pour votre JARVIS.
 - Le code ne sert qu'une fois et s'annule après cinq erreurs. Ses deux derniers chiffres sont liés au certificat du JARVIS principal : le poste qui rejoint les vérifie avant d'envoyer quoi que ce soit. Le JARVIS principal ne répond aux recherches que pendant qu'un code est en cours.
 - Un connecteur ne reçoit que la clé de son propre agent, jamais la clé de contrôle du JARVIS principal. Il n'exécute pas de commandes arbitraires : seulement des actions précises.

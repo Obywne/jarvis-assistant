@@ -112,7 +112,7 @@
     <main>
       <section class="hidden" id="lanBlocked" style="border-color: rgba(255, 213, 150, 0.5)">
         <h2 style="color: var(--warn)">Windows bloque encore vos appareils</h2>
-        <p class="lead" style="margin-bottom: 10px">Le pare-feu de Windows empêche les autres appareils de joindre JARVIS : les codes ci-dessous ne marcheront pas tant que JARVIS n'est pas autorisé. L'autorisation vaut pour vos réseaux privés et vos appareils Tailscale, jamais pour un Wi-Fi public.</p>
+        <p class="lead" style="margin-bottom: 10px">Le pare-feu de Windows empêche les autres appareils de joindre JARVIS : les codes ci-dessous ne marcheront pas tant que JARVIS n'est pas autorisé. L'autorisation ne vaut que pour les appareils du même réseau que ce PC et pour vos appareils Tailscale.</p>
         <button type="button" class="btn" id="lanAllow">Autoriser JARVIS</button>
       </section>
       <!-- A la maison -->
@@ -121,7 +121,7 @@
         <p class="lead">Votre téléphone est sur le même réseau que ce PC. La liaison est chiffrée.</p>
         <div id="lanOff">
           <button type="button" class="btn" id="lanOn">Activer l'accès à la maison</button>
-          <p class="lead" style="margin: 9px 0 0">Windows va vous demander d'autoriser JARVIS sur le réseau : acceptez. L'autorisation ne vaut que pour les réseaux privés, jamais pour un Wi-Fi public.</p>
+          <p class="lead" style="margin: 9px 0 0">Windows va vous demander d'autoriser JARVIS sur le réseau : acceptez. L'autorisation ne vaut que pour les appareils du même réseau que ce PC.</p>
         </div>
         <div class="open hidden" id="lanOpen">
           <div class="qr" id="lanQr"></div>

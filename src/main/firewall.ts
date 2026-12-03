@@ -7,8 +7,10 @@ import { execFile } from "node:child_process"
  * JARVIS ne touche au pare-feu qu'au moment ou l'utilisateur ouvre un acces
  * (appairage, acces a distance, connecteur), et le plus etroitement possible :
  * une regle pour CE programme, sur ses seuls ports, et seulement pour les
- * reseaux prives (jamais un Wi-Fi public). Windows demande une confirmation a
- * l'utilisateur : rien n'est ouvert dans son dos.
+ * appareils du meme reseau local (Windows classe souvent le Wi-Fi de la maison
+ * en « Public » : on ne se fie donc pas a ce classement, mais a l'adresse de
+ * l'appareil). Windows demande une confirmation a l'utilisateur : rien n'est
+ * ouvert dans son dos.
  */
 
 export type FirewallUse = {
@@ -61,9 +63,9 @@ export async function ensureFirewall(use: FirewallUse): Promise<boolean> {
   // Une regle par protocole ; l'ancienne du meme nom (autre emplacement du programme) est remplacee.
   const rules = [
     `Remove-NetFirewallRule -DisplayName ${quote(use.name)} -ErrorAction SilentlyContinue`,
-    `New-NetFirewallRule -DisplayName ${quote(use.name)} -Direction Inbound -Action Allow -Profile Private,Domain -Program ${quote(program)} -Protocol TCP -LocalPort ${use.tcp.join(",")} | Out-Null`,
+    `New-NetFirewallRule -DisplayName ${quote(use.name)} -Direction Inbound -Action Allow -Profile Any -RemoteAddress LocalSubnet -Program ${quote(program)} -Protocol TCP -LocalPort ${use.tcp.join(",")} | Out-Null`,
     ...(use.udp?.length
-      ? [`New-NetFirewallRule -DisplayName ${quote(use.name)} -Direction Inbound -Action Allow -Profile Private,Domain -Program ${quote(program)} -Protocol UDP -LocalPort ${use.udp.join(",")} | Out-Null`]
+      ? [`New-NetFirewallRule -DisplayName ${quote(use.name)} -Direction Inbound -Action Allow -Profile Any -RemoteAddress LocalSubnet -Program ${quote(program)} -Protocol UDP -LocalPort ${use.udp.join(",")} | Out-Null`]
       : []),
     ...(use.tailscale?.length
       ? [
